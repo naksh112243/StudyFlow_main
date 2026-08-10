@@ -81,12 +81,12 @@ describe('Prompt 2 - Deterministic Manual Adjustment', () => {
     const optionsWithFixed = { ...defaultOptions, fixedBlocks: [fixedBlock] };
     const initial = generateTodaySchedule(sampleSessions, optionsWithFixed);
     
-    const lunchBefore = initial.find(i => i.title === 'Lunch') as FixedBlock;
+    const lunchBefore = initial.find(i => (i as any).title === 'Lunch') as FixedBlock;
     expect(lunchBefore.startTime).toBe('12:00');
     expect(lunchBefore.endTime).toBe('13:00');
 
     const adjusted = adjustTodaySchedule(initial, { currentTime: '11:30' }, optionsWithFixed);
-    const lunchAfter = adjusted.find(i => i.title === 'Lunch') as FixedBlock;
+    const lunchAfter = adjusted.find(i => (i as any).title === 'Lunch') as FixedBlock;
     
     // Fixed block shouldn't have moved
     expect(lunchAfter.startTime).toBe('12:00');
@@ -133,7 +133,7 @@ describe('Prompt 2 - Deterministic Manual Adjustment', () => {
     // History will be marked as skipped (Carry Forward).
     const adjusted = adjustTodaySchedule(initial, { currentTime: '22:30' }, defaultOptions);
     
-    const history = adjusted.find(i => i.title === 'History') as EngineSession;
+    const history = adjusted.find(i => (i as any).title === 'History' || (i as any).subjectId === 'history') as EngineSession;
     expect(history.status).toBe('skipped');
     expect(history.startTime).toBeNull();
   });

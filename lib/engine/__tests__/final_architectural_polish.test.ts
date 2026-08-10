@@ -14,9 +14,6 @@ import {
   TimelineBlock,
   ScheduleItem,
 } from '../types';
-import { TimelineAnalyzer } from '../TimelineAnalyzer';
-import { FatigueModel } from '../FatigueModel';
-import { QualityEvaluator } from '../QualityEvaluator';
 import { validateAndParseImport, serializeExport } from '../export-import';
 import { useEngineStore } from '@/store/engine-store';
 
@@ -127,71 +124,10 @@ describe('Final Architectural Polish & System Invariants', () => {
         status: 'planned',
         subjectId: 'Math',
         priority: 1,
-        priorityWeight: 50,
-        cognitiveLoad: 'medium',
         isDeepWork: false,
         canAdjust: true,
-        minimumDailyMinutes: 30,
-        maximumDailyMinutes: 60,
       };
       expect(isFreeTimeBlock(study)).toBe(false);
-    });
-  });
-
-  describe('3. Multi-Block Quality & Fatigue Analysis', () => {
-    it('handles mixed schedule with exams, travel, meetings, breaks, and study blocks', () => {
-      const items: ScheduleItem[] = [
-        {
-          id: 't1',
-          title: 'Commute to Exam',
-          type: 'travel',
-          startTime: '08:00',
-          endTime: '08:30',
-          durationMinutes: 30,
-        },
-        {
-          id: 'e1',
-          title: 'Midterm Exam',
-          type: 'exam',
-          startTime: '08:30',
-          endTime: '10:30',
-          durationMinutes: 120,
-          subjectId: 'Math',
-        },
-        {
-          id: 'b1',
-          title: 'Post-Exam Break',
-          type: 'break',
-          startTime: '10:30',
-          endTime: '11:00',
-          durationMinutes: 30,
-          isBreak: true,
-        },
-        {
-          id: 's1',
-          title: 'Revision',
-          type: 'study',
-          startTime: '11:00',
-          endTime: '12:00',
-          durationMinutes: 60,
-          status: 'planned',
-          subjectId: 'Physics',
-          priority: 1,
-          priorityWeight: 60,
-          cognitiveLoad: 'heavy',
-          isDeepWork: true,
-          canAdjust: true,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 60,
-        },
-      ];
-
-      const report = QualityEvaluator.evaluate(items, { bedTime: '22:00' });
-      expect(report.overallScore).toBeGreaterThanOrEqual(0);
-      expect(report.overallScore).toBeLessThanOrEqual(100);
-
-      const fatigue = FatigueModel.analyzeFatigue(items);
-      expect(fatigue.fatigueLevels.length).toBe(4);
     });
   });
 
@@ -199,7 +135,9 @@ describe('Final Architectural Polish & System Invariants', () => {
     it('returns failure result on invalid non-JSON string', () => {
       const result = validateAndParseImport('invalid-json-content-here');
       expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
+      if (!result.success) {
+        expect(result.error).toBeDefined();
+      }
     });
 
     it('returns failure result when timetable array is empty', () => {
@@ -210,7 +148,9 @@ describe('Final Architectural Polish & System Invariants', () => {
         })
       );
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Workspace must contain at least one timetable');
+      if (!result.success) {
+        expect(result.error).toContain('Workspace must contain at least one timetable');
+      }
     });
 
     it('returns failure result when schema version is unsupported', () => {
@@ -220,7 +160,9 @@ describe('Final Architectural Polish & System Invariants', () => {
       });
       const result = validateAndParseImport(invalidVersionJson);
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Unsupported future schema version');
+      if (!result.success) {
+        expect(result.error).toContain('Unsupported future schema version');
+      }
     });
   });
 

@@ -25,8 +25,8 @@ vi.mock('@/storage/indexed-db', () => ({
         id: 't-mock',
         name: 'Mock Plan',
         settings: DEFAULT_SETTINGS,
-        originalSessions: [{ id: 's1', subjectId: 'Math', durationMinutes: 60, status: 'planned' }],
-        todayItems: [],
+        originalSessions: [{ id: 's1', subjectId: 'Math', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned' }],
+        todayItems: [], todayDate: '2026-07-30',
         updatedAt: '2026-07-30T12:00:00.000Z',
       },
     ],
@@ -63,12 +63,12 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
   describe('1. Fixed Time Blocks', () => {
     it('places daily fixed blocks (Lunch, Gym, College) on schedule at exact times', () => {
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb1', title: 'Lunch Break', startTime: '12:00', endTime: '13:00', isLocked: true, color: '#f59e0b', icon: 'utensils' },
-        { id: 'fb2', title: 'Evening Gym', startTime: '17:00', endTime: '18:00', isLocked: true, color: '#ef4444', icon: 'dumbbell' },
+        { id: 'fb1', title: 'Lunch Break', startTime: '12:00', endTime: '13:00', type: 'fixed', durationMinutes: 60, isLocked: true, color: '#f59e0b', icon: 'utensils' },
+        { id: 'fb2', title: 'Evening Gym', startTime: '17:00', endTime: '18:00', type: 'fixed', durationMinutes: 60, isLocked: true, color: '#ef4444', icon: 'dumbbell' },
       ];
 
       const sessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Math', startTime: '08:00', endTime: '10:00', durationMinutes: 120, status: 'planned', canAdjust: true },
+        { id: 's1', subjectId: 'Math', startTime: '08:00', endTime: '10:00', durationMinutes: 120, type: 'study', title: 'Test', status: 'planned', canAdjust: true },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences(sessions, '2026-07-30', { ...options, fixedBlocks });
@@ -90,8 +90,8 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
     it('applies day-specific repeatDays filtering correctly', () => {
       // 2026-07-30 is a Thursday (getUTCDay() === 4)
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb-thu', title: 'Thursday College Seminar', startTime: '10:00', endTime: '11:30', repeatDays: [4], isLocked: true },
-        { id: 'fb-mon', title: 'Monday College Seminar', startTime: '10:00', endTime: '11:30', repeatDays: [1], isLocked: true },
+        { id: 'fb-thu', title: 'Thursday College Seminar', startTime: '10:00', endTime: '11:30', repeatDays: [4], type: 'fixed', durationMinutes: 60, isLocked: true },
+        { id: 'fb-mon', title: 'Monday College Seminar', startTime: '10:00', endTime: '11:30', repeatDays: [1], type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const scheduleThu = recurrenceEngine.generateOccurrences([], '2026-07-30', { ...options, fixedBlocks });
@@ -106,11 +106,11 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('treats fixed blocks as immovable anchors during schedule generation', () => {
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb1', title: 'Fixed College Class', startTime: '09:00', endTime: '11:00', isLocked: true },
+        { id: 'fb1', title: 'Fixed College Class', startTime: '09:00', endTime: '11:00', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const sessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Physics', startTime: '09:00', endTime: '10:30', durationMinutes: 90, status: 'planned', canAdjust: true },
+        { id: 's1', subjectId: 'Physics', startTime: '09:00', endTime: '10:30', durationMinutes: 90, type: 'study', title: 'Test', status: 'planned', canAdjust: true },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences(sessions, '2026-07-30', { ...options, fixedBlocks });
@@ -123,7 +123,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('preserves fixed block visual metadata (color, icon, isLocked, title)', () => {
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb-meditation', title: 'Mindfulness', startTime: '07:30', endTime: '08:00', color: '#10b981', icon: 'sparkles', isLocked: true },
+        { id: 'fb-meditation', title: 'Mindfulness', startTime: '07:30', endTime: '08:00', color: '#10b981', icon: 'sparkles', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences([], '2026-07-30', { ...options, fixedBlocks });
@@ -138,8 +138,8 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('rejects overlapping fixed blocks within same timetable during validation', () => {
       const invalidFixedBlocks: FixedBlock[] = [
-        { id: 'fb1', title: 'Lunch', startTime: '12:00', endTime: '13:00', isLocked: true },
-        { id: 'fb2', title: 'Team Meeting', startTime: '12:30', endTime: '13:30', isLocked: true },
+        { id: 'fb1', title: 'Lunch', startTime: '12:00', endTime: '13:00', type: 'fixed', durationMinutes: 60, isLocked: true },
+        { id: 'fb2', title: 'Team Meeting', startTime: '12:30', endTime: '13:30', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const errors = validateFixedBlocks(invalidFixedBlocks, 'Test Timetable');
@@ -149,7 +149,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('validates start time < end time constraint for fixed blocks', () => {
       const badTimeBlock: FixedBlock[] = [
-        { id: 'fb1', title: 'Broken Block', startTime: '14:00', endTime: '13:00', isLocked: true },
+        { id: 'fb1', title: 'Broken Block', startTime: '14:00', endTime: '13:00', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const errors = validateFixedBlocks(badTimeBlock, 'Test Timetable');
@@ -158,7 +158,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('handles empty or undefined repeatDays as applying daily', () => {
       const dailyBlock: FixedBlock[] = [
-        { id: 'fb-daily', title: 'Daily Prayer', startTime: '06:30', endTime: '07:00', isLocked: true },
+        { id: 'fb-daily', title: 'Daily Prayer', startTime: '06:30', endTime: '07:00', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const schedMon = recurrenceEngine.generateOccurrences([], '2026-07-27', { ...options, fixedBlocks: dailyBlock });
@@ -170,7 +170,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('truncates or keeps fixed blocks appropriately near sleep boundary', () => {
       const lateBlock: FixedBlock[] = [
-        { id: 'fb-late', title: 'Night Shift', startTime: '21:00', endTime: '23:00', isLocked: true },
+        { id: 'fb-late', title: 'Night Shift', startTime: '21:00', endTime: '23:00', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const items = recurrenceEngine.generateOccurrences([], '2026-07-30', { ...options, fixedBlocks: lateBlock, bedTime: '22:00' });
@@ -194,7 +194,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         startTime: '08:00',
         endTime: '09:00',
         durationMinutes: 60,
-        status: 'planned',
+        type: 'study', title: 'Test', status: 'planned',
       };
 
       const result = recurrenceEngine.generateOccurrences([session], '2026-07-30', options);
@@ -209,7 +209,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         startTime: '10:00',
         endTime: '12:00',
         durationMinutes: 120,
-        status: 'planned',
+        type: 'study', title: 'Test', status: 'planned',
         canAdjust: false,
       };
 
@@ -233,9 +233,9 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
               name: 'My Timetable',
               settings: baseSettings,
               originalSessions: [
-                { id: 's1', subjectId: 'Math', durationMinutes: 60, status: 'planned' }, // missing canAdjust
+                { id: 's1', subjectId: 'Math', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned' }, // missing canAdjust
               ],
-              todayItems: [],
+              todayItems: [], todayDate: '2026-07-30',
               updatedAt: new Date().toISOString(),
             },
           ],
@@ -257,9 +257,9 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         name: 'Bad Timetable',
         settings: baseSettings,
         originalSessions: [
-          { id: 's1', subjectId: 'Math', durationMinutes: 60, status: 'planned', canAdjust: 'not-a-boolean' },
+          { id: 's1', subjectId: 'Math', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', canAdjust: 'not-a-boolean' },
         ],
-        todayItems: [],
+        todayItems: [], todayDate: '2026-07-30',
         updatedAt: new Date().toISOString(),
       };
 
@@ -275,7 +275,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
   describe('3. Strict Sleep Boundary Invariant', () => {
     it('guarantees no study session ends after bedTime', () => {
       const lateSessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Night Study', startTime: '21:00', endTime: '23:00', durationMinutes: 120, status: 'planned' },
+        { id: 's1', subjectId: 'Night Study', startTime: '21:00', endTime: '23:00', durationMinutes: 120, type: 'study', title: 'Test', status: 'planned' },
       ];
 
       const enforced = enforceBedTimeInvariant(lateSessions, '22:00');
@@ -295,12 +295,12 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('completely skips sessions starting at or after bedTime', () => {
       const lateSession: EngineSession[] = [
-        { id: 's-after', subjectId: 'Midnight Physics', startTime: '22:30', endTime: '23:30', durationMinutes: 60, status: 'planned' },
+        { id: 's-after', subjectId: 'Midnight Physics', startTime: '22:30', endTime: '23:30', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned' },
       ];
 
       const result = enforceBedTimeInvariant(lateSession, '22:00');
       expect(result.length).toBe(1);
-      expect(result[0].status).toBe('skipped');
+      expect((result[0] as any).status).toBe('skipped');
       expect((result[0] as EngineSession).subjectId).toContain('Carry Forward');
     });
 
@@ -311,7 +311,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
       };
 
       const sessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Revision', startTime: '19:30', endTime: '21:00', durationMinutes: 90, status: 'planned' },
+        { id: 's1', subjectId: 'Revision', startTime: '19:30', endTime: '21:00', durationMinutes: 90, type: 'study', title: 'Test', status: 'planned' },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences(sessions, '2026-07-30', customOptions);
@@ -329,7 +329,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         startTime: '22:30',
         endTime: '23:30',
         durationMinutes: 60,
-        status: 'planned',
+        type: 'study', title: 'Test', status: 'planned',
       };
 
       const result = enforceBedTimeInvariant([session], '22:00');
@@ -338,7 +338,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('truncates breaks extending past sleep boundary', () => {
       const items: ScheduleItem[] = [
-        { id: 'b1', isBreak: true, startTime: '21:45', endTime: '22:15', durationMinutes: 30 },
+        { id: 'b1', type: 'break', title: 'Break', isBreak: true, startTime: '21:45', endTime: '22:15', durationMinutes: 30 },
       ];
 
       const result = enforceBedTimeInvariant(items, '22:00');
@@ -357,8 +357,8 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         id: 'default',
         activeTimetableId: 't1',
         timetables: [
-          { id: 't1', name: 'Plan 1', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString(), isActive: true },
-          { id: 't2', name: 'Plan 2', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString(), isActive: true }, // Duplicate active!
+          { id: 't1', name: 'Plan 1', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString(), isActive: true },
+          { id: 't2', name: 'Plan 2', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString(), isActive: true }, // Duplicate active!
         ],
         updatedAt: new Date().toISOString(),
       };
@@ -373,7 +373,7 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         id: 'default',
         activeTimetableId: 'non-existent-id',
         timetables: [
-          { id: 't1', name: 'Plan 1', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString(), isActive: true },
+          { id: 't1', name: 'Plan 1', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString(), isActive: true },
         ],
         updatedAt: new Date().toISOString(),
       };
@@ -388,8 +388,8 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         id: 'default',
         activeTimetableId: 't2',
         timetables: [
-          { id: 't1', name: 'Plan 1', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString() },
-          { id: 't2', name: 'Plan 2', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString() },
+          { id: 't1', name: 'Plan 1', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString() },
+          { id: 't2', name: 'Plan 2', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString() },
         ],
         updatedAt: new Date().toISOString(),
       });
@@ -436,8 +436,8 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
         id: 'default',
         activeTimetableId: 't2',
         timetables: [
-          { id: 't1', name: 'Weekday Plan', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString(), isActive: false },
-          { id: 't2', name: 'Weekend Plan', settings: baseSettings, originalSessions: [], todayItems: [], updatedAt: new Date().toISOString(), isActive: true },
+          { id: 't1', name: 'Weekday Plan', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString(), isActive: false },
+          { id: 't2', name: 'Weekend Plan', settings: baseSettings, originalSessions: [], todayItems: [], todayDate: '2026-07-30', updatedAt: new Date().toISOString(), isActive: true },
         ],
         updatedAt: new Date().toISOString(),
       };
@@ -460,13 +460,13 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
   describe('5. Engine Priority Order', () => {
     it('respects priority hierarchy: Fixed Blocks > Pinned > Non-adjustable > Flexible', () => {
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb1', title: 'College', startTime: '09:00', endTime: '12:00', isLocked: true },
+        { id: 'fb1', title: 'College', startTime: '09:00', endTime: '12:00', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const sessions: EngineSession[] = [
-        { id: 's-flex', subjectId: 'Flexible Self Study', startTime: '12:00', endTime: '13:00', durationMinutes: 60, status: 'planned', canAdjust: true, priorityWeight: 25 },
-        { id: 's-pinned', subjectId: 'Pinned Math Exam Prep', startTime: '13:00', endTime: '14:00', durationMinutes: 60, status: 'planned', isPinned: true },
-        { id: 's-locked', subjectId: 'Locked Tuition', startTime: '14:00', endTime: '15:00', durationMinutes: 60, status: 'planned', canAdjust: false },
+        { id: 's-flex', subjectId: 'Flexible Self Study', startTime: '12:00', endTime: '13:00', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', canAdjust: true },
+        { id: 's-pinned', subjectId: 'Pinned Math Exam Prep', startTime: '13:00', endTime: '14:00', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', isPinned: true },
+        { id: 's-locked', subjectId: 'Locked Tuition', startTime: '14:00', endTime: '15:00', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', canAdjust: false },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences(sessions, '2026-07-30', { ...options, fixedBlocks });
@@ -490,12 +490,12 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('protects both fixed blocks and locked sessions simultaneously during replanning', () => {
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb1', title: 'Lunch', startTime: '12:00', endTime: '13:00', isLocked: true },
+        { id: 'fb1', title: 'Lunch', startTime: '12:00', endTime: '13:00', type: 'fixed', durationMinutes: 60, isLocked: true },
       ];
 
       const sessions: EngineSession[] = [
-        { id: 's-locked', subjectId: 'Tuition', startTime: '13:00', endTime: '14:00', durationMinutes: 60, status: 'planned', canAdjust: false },
-        { id: 's-flex', subjectId: 'Revision', startTime: '14:00', endTime: '15:00', durationMinutes: 60, status: 'planned', canAdjust: true },
+        { id: 's-locked', subjectId: 'Tuition', startTime: '13:00', endTime: '14:00', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', canAdjust: false },
+        { id: 's-flex', subjectId: 'Revision', startTime: '14:00', endTime: '15:00', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', canAdjust: true },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences(sessions, '2026-07-30', { ...options, fixedBlocks });
@@ -506,12 +506,12 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
 
     it('maintains deterministic chronological ordering for schedule outputs', () => {
       const fixedBlocks: FixedBlock[] = [
-        { id: 'fb-eve', title: 'Dinner', startTime: '20:00', endTime: '21:00', isLocked: true },
-        { id: 'fb-morn', title: 'Breakfast', startTime: '08:00', endTime: '08:30', isLocked: true },
+        { id: 'fb-eve', type: 'fixed', title: 'Dinner', startTime: '20:00', endTime: '21:00', durationMinutes: 60, isLocked: true },
+        { id: 'fb-morn', type: 'fixed', title: 'Breakfast', startTime: '08:00', endTime: '08:30', durationMinutes: 30, isLocked: true },
       ];
 
       const sessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Study', startTime: '09:00', endTime: '10:00', durationMinutes: 60, status: 'planned' },
+        { id: 's1', type: 'study', title: 'Test', subjectId: 'Study', startTime: '09:00', endTime: '10:00', durationMinutes: 60, status: 'planned' },
       ];
 
       const schedule = recurrenceEngine.generateOccurrences(sessions, '2026-07-30', { ...options, fixedBlocks });
@@ -554,13 +554,13 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
             name: 'Sprint 3 Timetable',
             settings: baseSettings,
             originalSessions: [
-              { id: 's1', subjectId: 'Math', durationMinutes: 60, status: 'planned', canAdjust: false },
+              { id: 's1', subjectId: 'Math', startTime: '09:00', endTime: '10:00', durationMinutes: 60, type: 'study', title: 'Test', status: 'planned', canAdjust: false },
             ],
             fixedBlocks: [
-              { id: 'fb1', title: 'Lunch', startTime: '12:00', endTime: '13:00', isLocked: true },
+              { id: 'fb1', title: 'Lunch', startTime: '12:00', endTime: '13:00', type: 'fixed', durationMinutes: 60, isLocked: true },
             ],
             isActive: true,
-            todayItems: [],
+            todayItems: [], todayDate: '2026-07-30',
             updatedAt: new Date().toISOString(),
           },
         ],

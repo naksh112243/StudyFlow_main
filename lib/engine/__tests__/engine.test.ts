@@ -18,7 +18,6 @@ import {
   getDuration,
   normalizeTimeline,
   detectOverlap,
-  RecoveryEngine,
   recurrenceEngine
 } from '../index';
 import { EngineSession, GenerateOptions, ScheduleItem, BreakBlock, FreeTimeBlock } from '../types';
@@ -28,6 +27,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
   const sampleSessions: EngineSession[] = [
     {
       id: 's1',
+      type: 'study',
+      title: 'math',
       subjectId: 'math',
       startTime: null,
       endTime: null,
@@ -38,6 +39,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
     },
     {
       id: 's2',
+      type: 'study',
+      title: 'physics',
       subjectId: 'physics',
       startTime: null,
       endTime: null,
@@ -48,6 +51,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
     },
     {
       id: 's3',
+      type: 'study',
+      title: 'history',
       subjectId: 'history',
       startTime: null,
       endTime: null,
@@ -216,7 +221,7 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
       expect(math.startTime).toBe('23:00');
       expect(math.endTime).toBe('23:30'); // Truncated to fit 30m before sleep
       expect(math.durationMinutes).toBe(30);
-      const carry = adjusted.find(a => a.subjectId?.includes('Carry Forward'));
+      const carry = adjusted.find(a => (a as any).subjectId?.includes('Carry Forward'));
       expect(carry).toBeDefined();
     });
 
@@ -288,9 +293,11 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
 
   describe('Midnight-Crossing Validation Pipeline', () => {
     it('successfully validates a continuous timeline crossing midnight', () => {
-      const items: ScheduleItem[] = [
+      const items: any[] = [
         {
           id: 'item-1',
+          type: 'study',
+          title: 'Session-1',
           subjectId: 'Session-1',
           startTime: '22:00',
           endTime: '23:30',
@@ -299,6 +306,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
         },
         {
           id: 'item-2',
+          type: 'study',
+          title: 'Session-2',
           subjectId: 'Session-2',
           startTime: '23:30',
           endTime: '00:30',
@@ -307,6 +316,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
         },
         {
           id: 'item-3',
+          type: 'study',
+          title: 'Session-3',
           subjectId: 'Session-3',
           startTime: '00:30',
           endTime: '02:00',
@@ -321,9 +332,11 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
     });
 
     it('rejects an overlapping schedule that crosses midnight', () => {
-      const items: ScheduleItem[] = [
+      const items: any[] = [
         {
           id: 'item-1',
+          type: 'study',
+          title: 'Session-1',
           subjectId: 'Session-1',
           startTime: '23:00',
           endTime: '00:30',
@@ -332,6 +345,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
         },
         {
           id: 'item-2',
+          type: 'study',
+          title: 'Session-2',
           subjectId: 'Session-2',
           startTime: '00:15',
           endTime: '01:30',
@@ -346,9 +361,11 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
     });
 
     it('auto-computes missing endTime during schedule validation', () => {
-      const items: ScheduleItem[] = [
+      const items: any[] = [
         {
           id: 'item-1',
+          type: 'study',
+          title: 'Session-1',
           subjectId: 'Session-1',
           startTime: '23:30',
           endTime: null,
@@ -357,6 +374,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
         },
         {
           id: 'item-2',
+          type: 'study',
+          title: 'Session-2',
           subjectId: 'Session-2',
           startTime: '00:30',
           endTime: '01:30',
@@ -384,13 +403,13 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
       originalSessions: [
         {
           id: 'os-1',
+          type: 'study',
+          title: 'chemistry',
           subjectId: 'chemistry',
           startTime: '09:00',
           endTime: '10:00',
           durationMinutes: 60,
-          status: 'planned',
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 120
+          status: 'planned'
         }
       ],
       todayItems: [],
@@ -481,6 +500,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
           originalSessions: [
             {
               id: 'os-1',
+              type: 'study',
+              title: 'chemistry',
               subjectId: 'chemistry',
               startTime: '09:00',
               endTime: null, // Test automatic calculation during serialization
@@ -606,6 +627,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
       const sessions: EngineSession[] = [
         {
           id: 'os-1',
+          type: 'study',
+          title: 'Physics',
           subjectId: 'Physics',
           startTime: '09:00',
           endTime: '11:00',
@@ -614,6 +637,8 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
         },
         {
           id: 'os-2',
+          type: 'study',
+          title: 'Math',
           subjectId: 'Math',
           startTime: '14:00',
           endTime: '16:00',

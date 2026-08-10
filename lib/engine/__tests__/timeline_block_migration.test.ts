@@ -18,7 +18,6 @@ import {
   FreeTimeBlock,
   ScheduleItem,
 } from '../types';
-import { TimelineAnalyzer } from '../TimelineAnalyzer';
 import { validateAndParseImport, serializeExport } from '../export-import';
 import { deriveAppState } from '../view-state';
 
@@ -35,12 +34,8 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
         status: 'planned',
         subjectId: 'Physics',
         priority: 1,
-        priorityWeight: 80,
-        cognitiveLoad: 'heavy',
         isDeepWork: true,
         canAdjust: true,
-        minimumDailyMinutes: 30,
-        maximumDailyMinutes: 90,
       };
 
       const result = normalizeToTimelineBlock(normalizedBlock);
@@ -108,12 +103,8 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
         status: 'planned',
         subjectId: 'Math',
         priority: 1,
-        priorityWeight: 50,
-        cognitiveLoad: 'medium',
         isDeepWork: false,
         canAdjust: true,
-        minimumDailyMinutes: 30,
-        maximumDailyMinutes: 60,
       };
       expect(isStudyBlock(block)).toBe(true);
       expect(isFixedBlock(block)).toBe(false);
@@ -129,6 +120,7 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
         endTime: '08:00',
         durationMinutes: 60,
         repeatDays: [1, 3, 5],
+        isLocked: true,
       };
       expect(isFixedBlock(block)).toBe(true);
       expect(isStudyBlock(block)).toBe(false);
@@ -198,7 +190,7 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
     });
 
     it('isFreeTimeBlock accurately identifies free time gap items', () => {
-      const freeBlock: FreeTimeBlock = {
+      const freeBlock: any = {
         id: 'free-1',
         title: 'Free Time',
         startTime: '11:00',
@@ -220,61 +212,6 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
   });
 
   describe('3. Engine Operation Native on TimelineBlock[]', () => {
-    it('TimelineAnalyzer executes cleanly on native TimelineBlock[] array', () => {
-      const items: ScheduleItem[] = [
-        {
-          id: 's1',
-          title: 'Math',
-          type: 'study',
-          startTime: '09:00',
-          endTime: '10:00',
-          durationMinutes: 60,
-          status: 'planned',
-          subjectId: 'Math',
-          priority: 1,
-          priorityWeight: 50,
-          cognitiveLoad: 'medium',
-          isDeepWork: false,
-          canAdjust: true,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 60,
-        },
-        {
-          id: 'b1',
-          title: 'Break',
-          type: 'break',
-          startTime: '10:00',
-          endTime: '10:15',
-          durationMinutes: 15,
-          isBreak: true,
-        },
-        {
-          id: 's2',
-          title: 'Physics',
-          type: 'study',
-          startTime: '10:15',
-          endTime: '11:15',
-          durationMinutes: 60,
-          status: 'planned',
-          subjectId: 'Physics',
-          priority: 1,
-          priorityWeight: 50,
-          cognitiveLoad: 'heavy',
-          isDeepWork: true,
-          canAdjust: true,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 60,
-        },
-      ];
-
-      const report = TimelineAnalyzer.analyzeTimeline(items);
-      expect(report.score).toBeGreaterThanOrEqual(0);
-      expect(report.score).toBeLessThanOrEqual(100);
-      expect(Array.isArray(report.explanations)).toBe(true);
-    });
-  });
-
-  describe('4. Export / Import System Boundary Isolation', () => {
     it('serializeExport produces export containing normalized blocks', () => {
       const snapshot = {
         id: 'default',
@@ -300,13 +237,9 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
                 durationMinutes: 60,
                 status: 'planned' as const,
                 priority: 1,
-                priorityWeight: 50,
-                cognitiveLoad: 'medium' as const,
                 isDeepWork: false,
                 canAdjust: true,
-                minimumDailyMinutes: 30,
-                maximumDailyMinutes: 60,
-              },
+                              },
             ],
             fixedBlocks: [],
             isActive: true,
@@ -318,13 +251,15 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
         updatedAt: '2026-07-30T00:00:00.000Z',
       };
 
-      const jsonStr = serializeExport(snapshot);
+      const jsonStr = serializeExport(snapshot as any);
       expect(jsonStr).toContain('Primary Plan');
       expect(jsonStr).toContain('Maths');
 
       const parsed = validateAndParseImport(jsonStr);
       expect(parsed.success).toBe(true);
-      expect(parsed.snapshot?.timetables[0].originalSessions[0].subjectId).toBe('Maths');
+      if (parsed.success) {
+        expect(parsed.snapshot.timetables[0].originalSessions[0].subjectId).toBe('Maths');
+      }
     });
 
     it('validateAndParseImport normalizes legacy import JSON payloads automatically at boundary', () => {
@@ -361,8 +296,10 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
 
       const parseResult = validateAndParseImport(legacyExportJson);
       expect(parseResult.success).toBe(true);
-      const tt = parseResult.snapshot?.timetables[0];
-      expect(tt?.originalSessions[0].subjectId).toBe('Sanskrit');
+      if (parseResult.success) {
+        const tt = parseResult.snapshot.timetables[0];
+        expect(tt?.originalSessions[0].subjectId).toBe('Sanskrit');
+      }
     });
   });
 
@@ -380,12 +317,8 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
         status: 'planned',
         subjectId: 'Physics',
         priority: 1,
-        priorityWeight: 50,
-        cognitiveLoad: 'medium',
         isDeepWork: false,
         canAdjust: true,
-        minimumDailyMinutes: 30,
-        maximumDailyMinutes: 60,
       };
 
       expect(deriveAppState([studyItem], true, '08:30')).toBe('study');
@@ -404,7 +337,7 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
 
       const freeTimeItem: FreeTimeBlock = {
         id: 'free-1',
-        title: 'Free Time',
+        type: 'free_time',
         startTime: '10:00',
         endTime: '11:00',
         durationMinutes: 60,

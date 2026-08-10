@@ -47,14 +47,14 @@ export function normalizeTimeline(items: (ScheduleItem | EngineSession | Record<
   let previousStartRaw = -1;
 
   for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (!item.startTime) continue;
+    const item = items[i] as any;
+    if (!item || !item.startTime) continue;
 
-    const rawStart = timeToMinutes(item.startTime);
+    const rawStart = timeToMinutes(String(item.startTime));
     const duration = typeof item.durationMinutes === 'number' ? item.durationMinutes : 0;
     
     // Check if we need to compute endTime
-    const endTimeStr = item.endTime || addMinutes(item.startTime, duration);
+    const endTimeStr = (typeof item.endTime === 'string' ? item.endTime : null) || addMinutes(String(item.startTime), duration);
     const rawEnd = timeToMinutes(endTimeStr);
 
     if (previousStartRaw !== -1 && rawStart < previousStartRaw) {
@@ -70,15 +70,15 @@ export function normalizeTimeline(items: (ScheduleItem | EngineSession | Record<
     }
 
     result.push({
-      id: item.id || '',
-      subjectId: item.subjectId || null,
+      id: String(item.id || ''),
+      subjectId: typeof item.subjectId === 'string' ? item.subjectId : null,
       isBreak: !!item.isBreak,
       isFreeTime: !!item.isFreeTime,
       startMinutes,
       endMinutes,
       durationMinutes: endMinutes - startMinutes,
-      status: item.status,
-      original: item,
+      status: typeof item.status === 'string' ? item.status : undefined,
+      original: item as any,
     });
 
     previousStartRaw = rawStart;

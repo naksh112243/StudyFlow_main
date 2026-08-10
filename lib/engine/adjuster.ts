@@ -24,7 +24,7 @@ function markAsCarryForward(item: ScheduleItem): ScheduleItem {
     ...item,
     startTime: null,
     endTime: null,
-  };
+  } as ScheduleItem;
 }
 
 export function adjustTodaySchedule(

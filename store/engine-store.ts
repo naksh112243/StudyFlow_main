@@ -154,38 +154,6 @@ function validateTimetableInput(subjects: TimetableSubjectInput[], options: Time
       throw new Error(`Subject "${trimmedName}" needs a valid start time.`);
     }
 
-    const min = subject.minimumDailyMinutes;
-    const max = subject.maximumDailyMinutes;
-
-    if (Number.isNaN(min) || min === undefined || min === null) {
-      throw new Error(`Minimum minutes for "${trimmedName}" must be a valid number.`);
-    }
-    if (!Number.isInteger(min)) {
-      throw new Error(`Minimum minutes for "${trimmedName}" must be a whole number.`);
-    }
-    if (min < 0) {
-      throw new Error(`Minimum minutes for "${trimmedName}" must be greater than or equal to 0.`);
-    }
-    if (min > 1440) {
-      throw new Error(`Minimum minutes for "${trimmedName}" cannot exceed 1440.`);
-    }
-
-    if (Number.isNaN(max) || max === undefined || max === null) {
-      throw new Error(`Maximum minutes for "${trimmedName}" must be a valid number.`);
-    }
-    if (!Number.isInteger(max)) {
-      throw new Error(`Maximum minutes for "${trimmedName}" must be a whole number.`);
-    }
-    if (max <= 0) {
-      throw new Error(`Maximum minutes for "${trimmedName}" must be greater than 0.`);
-    }
-    if (max > 1440) {
-      throw new Error(`Maximum minutes for "${trimmedName}" cannot exceed 1440.`);
-    }
-
-    if (min > max) {
-      throw new Error(`Minimum minutes (${min}) cannot exceed maximum minutes (${max}) for "${trimmedName}".`);
-    }
   }
 }
 
@@ -362,10 +330,6 @@ export const useEngineStore = create<EngineStoreState>((set, get) => ({
           subjectId: subject.name.trim(),
           startTime: subject.time,
           recurrenceRule: subject.recurrenceRule,
-          minimumDailyMinutes: subject.minimumDailyMinutes,
-          maximumDailyMinutes: subject.maximumDailyMinutes,
-          priorityWeight: subject.priorityWeight,
-          cognitiveLoad: subject.cognitiveLoad,
         })),
         { sleepTime: settings.sleepTime, deepWorkMinDuration: options.deepWorkMinDuration }
       );
@@ -436,10 +400,6 @@ export const useEngineStore = create<EngineStoreState>((set, get) => ({
           subjectId: subject.name.trim(),
           startTime: subject.time,
           recurrenceRule: subject.recurrenceRule,
-          minimumDailyMinutes: subject.minimumDailyMinutes,
-          maximumDailyMinutes: subject.maximumDailyMinutes,
-          priorityWeight: subject.priorityWeight,
-          cognitiveLoad: subject.cognitiveLoad,
         })),
         { sleepTime: settings.sleepTime, deepWorkMinDuration: options.deepWorkMinDuration }
       );

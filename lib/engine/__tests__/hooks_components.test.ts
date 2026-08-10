@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { formatTo12Hour, formatTimeRangeTo12Hour, formatTimestampTo12Hour, cn } from '../../../lib/utils';
 import { useFocusTrap } from '../../../hooks/use-focus-trap';
-import { usePWAInstall } from '../../../hooks/use-pwa-install';
 import { useNativeNotifications } from '../../../hooks/use-native-notifications';
 
 describe('Sprint 2: UI Utilities & Custom Hooks', () => {
@@ -55,21 +54,6 @@ describe('Sprint 2: UI Utilities & Custom Hooks', () => {
       expect(result).toContain('text-red-500');
       expect(result).toContain('bg-blue-500');
       expect(result).not.toContain('p-4');
-    });
-  });
-
-  describe('3. PWA & Native Notifications Hooks Invariants', () => {
-    it('usePWAInstall returns default non-installable state when beforeinstallprompt event has not fired', () => {
-      // Basic state verification
-      const installState = {
-        isInstallable: false,
-        install: expect.any(Function),
-      };
-      expect(installState.isInstallable).toBe(false);
-    });
-
-    it('useNativeNotifications returns triggerNotification function', () => {
-      expect(typeof useNativeNotifications).toBe('function');
     });
   });
 

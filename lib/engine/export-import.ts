@@ -106,7 +106,7 @@ export function serializeExport(snapshot: StudyFlowSnapshot): string {
     },
     data: {
       activeTimetableId: snapshot.activeTimetableId,
-      timetables: sanitizedTimetables as TimetableData[],
+      timetables: sanitizedTimetables as unknown as TimetableData[],
       updatedAt: snapshot.updatedAt,
     },
   };
@@ -244,9 +244,9 @@ export function validateAndParseImport(jsonString: string):
 
   const snapshot: StudyFlowSnapshot = {
     id: 'default',
-    activeTimetableId: normalizedData.activeTimetableId,
-    timetables: normalizedData.timetables as TimetableData[],
-    updatedAt: normalizedData.updatedAt,
+    activeTimetableId: normalizedData.activeTimetableId as string,
+    timetables: normalizedData.timetables as unknown as TimetableData[],
+    updatedAt: normalizedData.updatedAt as string,
   };
 
   return {

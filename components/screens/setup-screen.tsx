@@ -185,7 +185,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
         interval: 1,
         startDate: todayStr,
         showAdvanced: false,
-        cognitiveLoad: 'medium',
       },
     ]);
   };
@@ -509,20 +508,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
                       <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/40">
                         
 
-                        <div className="flex flex-col gap-1">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                            Cognitive Load
-                          </label>
-                          <select
-                            value={subject.cognitiveLoad ?? 'medium'}
-                            onChange={(e) => updateSubject(i, "cognitiveLoad", e.target.value as any)}
-                            className="bg-background border rounded-lg h-9 px-2 text-xs outline-none cursor-pointer"
-                          >
-                            <option value="heavy">Heavy</option>
-                            <option value="medium">Medium</option>
-                            <option value="light">Light</option>
-                          </select>
-                        </div>
                       </div>
                     </div>
                   )}

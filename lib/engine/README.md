@@ -17,10 +17,7 @@ System Boundary (Storage / Hydration / Import / Legacy Snapshots)
 ┌─────────────────────────────────────────────────────────────┐
 │                   Native Scheduling Engine                  │
 ├───────────────────────┬─────────────────────────────────────┤
-│ TimelineAnalyzer      │ QualityEvaluator                    │
-│ FatigueModel          │ OptimizationEngine                  │
-│ DistributionAnalyzer  │ RecoveryEngine                      │
-│ RecurrenceEngine      │ ReplanningPolicy & BreakPolicy      │
+│ RecurrenceEngine                                            │
 └───────────────────────┴─────────────────────────────────────┘
                        │
                        ▼
@@ -36,7 +33,7 @@ Normalization is performed **exactly once** when data crosses the system boundar
 3. **Timetable Creation**: When initializing original study sessions via `buildOriginalTimetable()`.
 
 ### Why "Normalize Once"?
-Performing normalization at the system boundary guarantees that all internal engine algorithms (`TimelineAnalyzer`, `FatigueModel`, `QualityEvaluator`, `RecoveryEngine`, etc.) consume clean, strongly-typed `TimelineBlock[]` directly without:
+Performing normalization at the system boundary guarantees that all internal engine algorithms consume clean, strongly-typed `TimelineBlock[]` directly without:
 - Unnecessary object allocations inside tight loop passes.
 - Repeated string checks or defensive property assertions.
 - Risk of unhandled legacy object shapes deep inside scheduling passes.
@@ -62,8 +59,6 @@ The engine executes a deterministically ordered, pure pipeline for schedule gene
 1. **Fixed Block Insertion**: Fixed commitments (classes, meals, fixed routines) are locked onto the daily timeline.
 2. **Gap Identification**: Free time slots between fixed commitments and sleep/wake boundaries are identified.
 3. **Session Allocation**: Study sessions are placed into available slots based on priority weights, cognitive load limits, and subject distribution balance.
-4. **Break Insertion**: Replanning/Break policies automatically inject rest breaks following deep work or heavy cognitive load sessions.
-5. **Quality & Fatigue Evaluation**: `QualityEvaluator` and `FatigueModel` compute a composite quality score (0-100) and flag fatigue risks or sleep boundary violations.
 
 ## Repository Boundary & Offline Reliability
 
@@ -89,6 +84,6 @@ State orchestration is driven by Zustand with shallow selector subscriptions (`u
 To add a new block type (e.g., `MedicalBlock`):
 1. **Define Interface**: Extend `BaseTimelineBlock` in `lib/engine/types.ts` with `type: 'medical'`.
 2. **Union & Guard**: Add the new interface to `TimelineBlock` union and export `isMedicalBlock(item: unknown): item is MedicalBlock`.
-3. **Exhaustive Check**: TypeScript will enforce adding a `case 'medical':` handler across `TimelineAnalyzer`, `FatigueModel`, `DistributionAnalyzer`, `QualityEvaluator`, and `view-state`.
+3. **Exhaustive Check**: TypeScript will enforce adding a `case 'medical':` handler across `view-state`.
 4. **Boundary Normalization**: Update `normalizeToTimelineBlock` to map incoming external items with `type: 'medical'`.
 

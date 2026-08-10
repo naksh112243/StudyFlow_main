@@ -349,7 +349,7 @@ export function TodaySchedule({ className, hideHeader = false, itemsOverride }: 
             displaySubject = `Free Time (Suggest: ${suggestion})`;
           }
           else if (isSleep) displaySubject = "Sleep";
-          else if (item.subjectId) displaySubject = item.subjectId;
+          else if ('subjectId' in item && item.subjectId) displaySubject = item.subjectId;
 
           return (
             <ScheduleRow

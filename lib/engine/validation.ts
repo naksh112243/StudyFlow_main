@@ -347,11 +347,11 @@ export function validateOriginalSessions(sessions: unknown, timetableName: strin
 
     // Recurrence & Exceptions
     if (s.recurrenceRule !== undefined && s.recurrenceRule !== null) {
-      errors.push(...validateRecurrence(s.recurrenceRule, sessionName, timetableName));
+      errors.push(...validateRecurrence(s.recurrenceRule, String(s.title || s.subjectId || s.id || 'Unknown'), timetableName));
     }
 
     if (s.exceptions !== undefined && s.exceptions !== null) {
-      errors.push(...validateExceptions(s.exceptions, sessionName));
+      errors.push(...validateExceptions(s.exceptions, String(s.title || s.subjectId || s.id || 'Unknown')));
     }
 
     if (s.canAdjust !== undefined && typeof s.canAdjust !== 'boolean') {

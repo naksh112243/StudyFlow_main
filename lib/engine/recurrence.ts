@@ -1,6 +1,5 @@
 import { EngineSession, GenerateOptions, ScheduleItem, FixedBlockItem } from './types';
 import { addMinutes, getDuration, timeToMinutes } from './time';
-import { insertBreaks } from './breaks';
 import { enforceBedTimeInvariant } from './validation';
 
 export interface RecurrenceRule {
@@ -187,11 +186,12 @@ export class RecurrenceEngine {
 
     const fixedBlockItems: FixedBlockItem[] = activeFixedBlocks.map((fb) => ({
       id: fb.id || crypto.randomUUID(),
+      type: 'fixed',
       isFixedBlock: true,
       title: fb.title,
       startTime: fb.startTime,
       endTime: fb.endTime,
-      durationMinutes: getDuration(fb.startTime, fb.endTime),
+      durationMinutes: fb.startTime && fb.endTime ? getDuration(fb.startTime, fb.endTime) : 0,
       color: fb.color,
       icon: fb.icon,
       isLocked: true,

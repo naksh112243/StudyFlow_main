@@ -16,7 +16,6 @@ describe('Sprint 2: Storage & Offline Reliability Tests', () => {
       timetables: [],
       activeTimetableId: '',
       undoState: null,
-      lastRecoveryReport: null,
     });
     repository = new LocalStudyFlowRepository();
   });
@@ -187,7 +186,7 @@ describe('Sprint 2: Storage & Offline Reliability Tests', () => {
       vi.spyOn(indexedDbModule, 'writeAtomicSnapshot').mockResolvedValue();
 
       const previousItems = [
-        { id: 's1', subjectId: 'Math', startTime: '00:00', endTime: '23:59', durationMinutes: 1439, status: 'planned' as const }
+        { id: 's1', type: 'study' as const, title: 'Math', subjectId: 'Math', startTime: '00:00', endTime: '23:59', durationMinutes: 1439, status: 'planned' as const }
       ];
 
       useEngineStore.setState({
@@ -227,7 +226,7 @@ describe('Sprint 2: Storage & Offline Reliability Tests', () => {
 
       const state = useEngineStore.getState();
       expect(state.items.length).toBe(1);
-      expect(state.items[0].subjectId).toBe('Math');
+      expect((state.items[0] as any).subjectId).toBe('Math');
       expect(state.undoState).toBeNull();
     });
   });

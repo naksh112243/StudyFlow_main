@@ -2,7 +2,7 @@
 
 ## Overview
 
-The StudyFlow Scheduling Engine is a deterministic, offline-first scheduling and adaptation library designed for student routine management. It calculates time slots, evaluates recurrence rules, enforces bed-time boundaries, and provides intelligent recovery when study sessions are skipped or delayed.
+The StudyFlow Scheduling Engine is a deterministic, offline-first scheduling library designed for student routine management. It calculates time slots, evaluates recurrence rules, enforces bedtime boundaries, and performs explicit deterministic schedule adjustments when requested by the user.
 
 ---
 
@@ -11,7 +11,7 @@ The StudyFlow Scheduling Engine is a deterministic, offline-first scheduling and
 1. **Deterministic Schedule Derivation**: Given a set of subject definitions, user settings, and today's date, the engine calculates exact, non-overlapping study blocks.
 2. **Bedtime Boundary Invariant**: No study session or break is ever scheduled to start at or cross beyond the user's configured sleep time (`bedTime`).
 3. **Continuous Time Offsets**: All internal time calculations use minute offsets relative to midnight, correctly supporting multi-day transitions and standard time formats (`HH:mm`).
-4. **Adaptive Recovery**: When a user skips or delays a session, `RecoveryEngine` converts the missed period into a rest/break block and recalculates remaining sessions without destroying historical data.
+4. **Explicit Schedule Adjustment**: "StudyFlow never changes the user's timetable unless the user explicitly asks it to." When the user clicks "Adjust Schedule", `adjuster.ts` deterministically recalculates remaining uncompleted sessions starting from the current time.
 
 ---
 
@@ -32,11 +32,9 @@ Evaluates `RecurrenceRule` definitions across frequencies:
 - `monthly`
 - `custom_days` / `custom_weeks`
 
-### 3. `recovery.ts` (Adaptive Day Recovery Engine)
-When a study session is skipped:
-- `convertToBreak`: Replaces the skipped session with an active break block.
-- `recoverDayAction`: Computes optimal re-allocation for remaining study sessions, saving structured undo state.
-- `calculateRecovery`: Generates detailed analytics (`RecoveryReport`) on session status changes.
+### 3. `adjuster.ts` (Deterministic Adjustment Engine)
+When the user explicitly requests an adjustment:
+- `adjustTodaySchedule`: Shifts uncompleted, unskipped study sessions to start from current time, preserving FixedBlock locations, original session order, and bedtime boundaries.
 
 ### 4. `validation.ts` (Schedule & Snapshot Integrity Validator)
 - `validateSchedule`: Validates schedule item ordering, positive durations, and bedtime constraints.
@@ -51,3 +49,4 @@ When a study session is skipped:
 - **Occurrence Generation**: Generates 100+ recurring sessions in < 5ms.
 - **Timeline Normalization**: Normalizes complex 50-item daily schedules in < 2ms.
 - **Zero Allocations Loop**: Pure functional transformations without global state mutations.
+

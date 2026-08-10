@@ -50,7 +50,6 @@ npm run build
 │   └── engine/           # Deterministic Scheduling Engine
 │       ├── __tests__/    # Engine & Sprint verification tests
 │       ├── export-import.ts
-│       ├── recovery.ts
 │       ├── recurrence.ts
 │       ├── time.ts
 │       └── validation.ts

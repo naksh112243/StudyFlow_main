@@ -12,6 +12,5 @@ export * from './view-state';
 export * from './view-types';
 export * from './recurrence';
 export * from './export-import';
-export * from './TimelineAnalyzer';
 
 export * from './free-time';
