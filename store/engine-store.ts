@@ -15,8 +15,6 @@ import {
   skipSession,
   validateSchedule,
   RecurrenceRule,
-  RecoveryEngine,
-  RecoveryReport,
 } from '@/lib/engine';
 import { LocalStudyFlowRepository } from '@/repositories/local-studyflow.repository';
 import { DEFAULT_SETTINGS, StudyFlowSettings, StudyFlowSnapshot, TimetableData, LocalBackup } from '@/storage/types';
@@ -77,9 +75,6 @@ interface EngineStoreState extends EngineViewState {
   restoreLocalBackup: (backupId: string) => Promise<void>;
   deleteLocalBackup: (backupId: string) => Promise<void>;
   undoState: { items: ScheduleItem[]; timetables: TimetableData[] } | null;
-  lastRecoveryReport: RecoveryReport | null;
-  recoverDayAction: (skippedSessionId: string) => Promise<void>;
-  takeABreakAction: (skippedSessionId: string) => Promise<void>;
   triggerUndo: () => Promise<void>;
   clearUndo: () => void;
 }
@@ -228,7 +223,6 @@ export const useEngineStore = create<EngineStoreState>((set, get) => ({
 
   backups: [],
   undoState: null,
-  lastRecoveryReport: null,
 
   setSetupTimetableId: (id) => set({ setupTimetableId: id }),
 
@@ -785,125 +779,6 @@ export const useEngineStore = create<EngineStoreState>((set, get) => ({
     }
   },
 
-  recoverDayAction: async (skippedSessionId: string) => {
-    const { items, options, originalSessions, activeTimetableId, timetables } = get();
-    
-    // Save snapshot for Undo
-    const undoSnapshot = {
-      items: structuredClone(items),
-      timetables: structuredClone(timetables),
-    };
-
-    set({ appState: 'loading', errorMessage: null });
-
-    try {
-      const { recoveredItems, report } = RecoveryEngine.recoverDay(
-        items,
-        skippedSessionId,
-        currentTime(),
-        options
-      );
-
-      const updatedTimetables = timetables.map(t => {
-        if (t.id === activeTimetableId) {
-          return {
-            ...t,
-            todayItems: recoveredItems,
-            todayDate: todayKey(),
-            updatedAt: new Date().toISOString(),
-          };
-        }
-        return t;
-      });
-
-      await persistAndSync({
-        activeTimetableId,
-        timetables: updatedTimetables,
-      });
-
-      set({
-        items: recoveredItems,
-        timetables: updatedTimetables,
-        lastRecoveryReport: report,
-        undoState: undoSnapshot,
-        ...createViewUpdate(recoveredItems, originalSessions, currentTime()),
-      });
-
-      // Auto-clear undo after 30 seconds
-      setTimeout(() => {
-        const currentUndo = get().undoState;
-        if (currentUndo === undoSnapshot) {
-          set({ undoState: null });
-        }
-      }, 30000);
-
-    } catch (error) {
-      set({
-        appState: 'error',
-        errorMessage: error instanceof Error ? error.message : 'Unable to recover day schedule.',
-      });
-    }
-  },
-
-  takeABreakAction: async (skippedSessionId: string) => {
-    const { items, activeTimetableId, timetables, originalSessions } = get();
-
-    // Save snapshot for Undo
-    const undoSnapshot = {
-      items: structuredClone(items),
-      timetables: structuredClone(timetables),
-    };
-
-    set({ appState: 'loading', errorMessage: null });
-
-    try {
-      const updatedItems = RecoveryEngine.convertToBreak(items, skippedSessionId);
-
-      const updatedTimetables = timetables.map(t => {
-        if (t.id === activeTimetableId) {
-          return {
-            ...t,
-            todayItems: updatedItems,
-            todayDate: todayKey(),
-            updatedAt: new Date().toISOString(),
-          };
-        }
-        return t;
-      });
-
-      await persistAndSync({
-        activeTimetableId,
-        timetables: updatedTimetables,
-      });
-
-      set({
-        items: updatedItems,
-        timetables: updatedTimetables,
-        lastRecoveryReport: {
-          beforeScore: 0,
-          afterScore: 0,
-          changes: ['✓ Converted block to Break', '✓ Timeline preserved'],
-        },
-        undoState: undoSnapshot,
-        ...createViewUpdate(updatedItems, originalSessions, currentTime()),
-      });
-
-      // Auto-clear undo after 30 seconds
-      setTimeout(() => {
-        const currentUndo = get().undoState;
-        if (currentUndo === undoSnapshot) {
-          set({ undoState: null });
-        }
-      }, 30000);
-
-    } catch (error) {
-      set({
-        appState: 'error',
-        errorMessage: error instanceof Error ? error.message : 'Unable to convert to break.',
-      });
-    }
-  },
-
   triggerUndo: async () => {
     const { undoState, activeTimetableId, originalSessions } = get();
     if (!undoState) return;
@@ -920,7 +795,6 @@ export const useEngineStore = create<EngineStoreState>((set, get) => ({
         items: undoState.items,
         timetables: undoState.timetables,
         undoState: null,
-        lastRecoveryReport: null,
         ...createViewUpdate(undoState.items, originalSessions, currentTime()),
       });
     } catch (error) {
@@ -932,7 +806,7 @@ export const useEngineStore = create<EngineStoreState>((set, get) => ({
   },
 
   clearUndo: () => {
-    set({ undoState: null, lastRecoveryReport: null });
+    set({ undoState: null });
   },
 
   resetDaily: async () => {

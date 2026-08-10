@@ -7,16 +7,13 @@ import {
   FixedBlockItem,
   generateTodaySchedule,
   recurrenceEngine,
-  RecoveryEngine,
   validateSnapshot,
   validateTimetable,
   validateFixedBlocks,
   serializeExport,
   validateAndParseImport,
   enforceBedTimeInvariant,
-  CompressionPolicy,
-  ReplanningPolicy,
-} from '@/lib/engine';
+  } from '@/lib/engine';
 import { DEFAULT_SETTINGS, StudyFlowSnapshot, TimetableData } from '@/storage/types';
 
 vi.mock('@/storage/indexed-db', () => ({
@@ -36,7 +33,7 @@ vi.mock('@/storage/indexed-db', () => ({
     updatedAt: '2026-07-30T12:00:00.000Z',
   }),
   writeSnapshot: vi.fn().mockResolvedValue(undefined),
-  writeAtomicSnapshotAndSync: vi.fn().mockResolvedValue(undefined),
+  writeAtomicSnapshot: vi.fn().mockResolvedValue(undefined),
   readBackups: vi.fn().mockResolvedValue([]),
   writeBackup: vi.fn().mockResolvedValue(undefined),
   deleteBackup: vi.fn().mockResolvedValue(undefined),
@@ -221,57 +218,9 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
       expect(generated.canAdjust).toBe(false);
     });
 
-    it('recovery engine protects canAdjust: false sessions as immovable anchors', () => {
-      const items: ScheduleItem[] = [
-        { id: 's-skipped', subjectId: 'Math', startTime: '08:00', endTime: '09:00', durationMinutes: 60, status: 'skipped', canAdjust: true },
-        { id: 's-locked', subjectId: 'Tuition Class', startTime: '09:00', endTime: '10:00', durationMinutes: 60, status: 'planned', canAdjust: false },
-        { id: 's-flex', subjectId: 'Physics', startTime: '10:00', endTime: '11:00', durationMinutes: 60, status: 'planned', canAdjust: true },
-      ];
+    
 
-      const { recoveredItems } = RecoveryEngine.recoverDay(items, 's-skipped', '09:00', options);
-
-      const lockedItem = recoveredItems.find((i) => 'subjectId' in i && i.subjectId === 'Tuition Class') as EngineSession;
-      expect(lockedItem).toBeDefined();
-      expect(lockedItem.startTime).toBe('09:00');
-      expect(lockedItem.endTime).toBe('10:00');
-      expect(lockedItem.status).toBe('planned');
-    });
-
-    it('compression policy skips canAdjust: false sessions during overage compression', () => {
-      const sessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Locked Topic', durationMinutes: 120, priorityWeight: 10, status: 'planned', canAdjust: false },
-        { id: 's2', subjectId: 'Flexible Topic', durationMinutes: 120, priorityWeight: 90, status: 'planned', canAdjust: true },
-      ];
-
-      const { compressedSessions, remainingOverage } = CompressionPolicy.compressSessions(
-        sessions,
-        30, // overage 30 mins
-        30,
-        15
-      );
-
-      const locked = compressedSessions.find((s) => s.id === 's1')!;
-      const flex = compressedSessions.find((s) => s.id === 's2')!;
-
-      expect(locked.durationMinutes).toBe(120); // Unchanged!
-      expect(flex.durationMinutes).toBe(90);    // Compressed by 30 mins!
-      expect(remainingOverage).toBe(0);
-    });
-
-    it('compression policy skips pinned sessions (isPinned: true)', () => {
-      const sessions: EngineSession[] = [
-        { id: 's-pinned', subjectId: 'Pinned History', durationMinutes: 90, priorityWeight: 10, status: 'planned', isPinned: true },
-        { id: 's-flex', subjectId: 'Flexible English', durationMinutes: 90, priorityWeight: 80, status: 'planned', canAdjust: true },
-      ];
-
-      const { compressedSessions } = CompressionPolicy.compressSessions(sessions, 30, 30, 15);
-
-      const pinned = compressedSessions.find((s) => s.id === 's-pinned')!;
-      const flex = compressedSessions.find((s) => s.id === 's-flex')!;
-
-      expect(pinned.durationMinutes).toBe(90);
-      expect(flex.durationMinutes).toBe(60);
-    });
+    
 
     it('normalizes missing canAdjust field to true in export/import parser', () => {
       const rawJson = JSON.stringify({
@@ -371,22 +320,6 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
       expect(activePart).toBeDefined();
       expect(activePart.endTime).toBe('20:00');
       expect(activePart.durationMinutes).toBe(30);
-    });
-
-    it('preserves bedtime invariant during dynamic day recovery', () => {
-      const items: ScheduleItem[] = [
-        { id: 's1', subjectId: 'Early Math', startTime: '08:00', endTime: '09:00', durationMinutes: 60, status: 'skipped' },
-        { id: 's2', subjectId: 'Late Science', startTime: '21:00', endTime: '22:00', durationMinutes: 60, status: 'planned' },
-      ];
-
-      const { recoveredItems } = RecoveryEngine.recoverDay(items, 's1', '21:30', { ...options, bedTime: '22:00' });
-
-      for (const item of recoveredItems) {
-        if ('endTime' in item && item.endTime) {
-          const endMins = parseInt(item.endTime.split(':')[0], 10) * 60 + parseInt(item.endTime.split(':')[1], 10);
-          expect(endMins).toBeLessThanOrEqual(22 * 60);
-        }
-      }
     });
 
     it('handles carry forward status formatting cleanly without duplicating labels', () => {
@@ -551,31 +484,9 @@ describe('Sprint 3: Advanced Scheduling & Engine Capabilities', () => {
       expect(locked.canAdjust).toBe(false);
     });
 
-    it('compresses lowest-priority flexible sessions before compressing higher priority sessions', () => {
-      const sessions: EngineSession[] = [
-        { id: 'high-prio', subjectId: 'Physics', durationMinutes: 120, priorityWeight: 100, status: 'planned', canAdjust: true },
-        { id: 'low-prio', subjectId: 'General Reading', durationMinutes: 120, priorityWeight: 25, status: 'planned', canAdjust: true },
-      ];
+    
 
-      const { compressedSessions } = CompressionPolicy.compressSessions(sessions, 30, 30, 15);
-
-      const high = compressedSessions.find((s) => s.id === 'high-prio')!;
-      const low = compressedSessions.find((s) => s.id === 'low-prio')!;
-
-      expect(high.durationMinutes).toBe(120); // Protected!
-      expect(low.durationMinutes).toBe(90);   // Compressed!
-    });
-
-    it('utilizes carry forward as last fallback when sleep time is exceeded', () => {
-      const sessions: EngineSession[] = [
-        { id: 's1', subjectId: 'Subject 1', durationMinutes: 120, status: 'planned' },
-      ];
-
-      const finalPlanned = ReplanningPolicy.replanRemainingSessions(sessions, '21:30', '22:00', 60, 60);
-
-      const carried = finalPlanned.filter((i) => 'status' in i && i.status === 'skipped');
-      expect(carried.length).toBeGreaterThan(0);
-    });
+    
 
     it('protects both fixed blocks and locked sessions simultaneously during replanning', () => {
       const fixedBlocks: FixedBlock[] = [

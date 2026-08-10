@@ -19,9 +19,6 @@ import {
   ScheduleItem,
 } from '../types';
 import { TimelineAnalyzer } from '../TimelineAnalyzer';
-import { FatigueModel } from '../FatigueModel';
-import { DistributionAnalyzer } from '../DistributionAnalyzer';
-import { QualityEvaluator } from '../QualityEvaluator';
 import { validateAndParseImport, serializeExport } from '../export-import';
 import { deriveAppState } from '../view-state';
 
@@ -274,110 +271,6 @@ describe('TimelineBlock Architectural Migration & System Boundary Tests', () => 
       expect(report.score).toBeGreaterThanOrEqual(0);
       expect(report.score).toBeLessThanOrEqual(100);
       expect(Array.isArray(report.explanations)).toBe(true);
-    });
-
-    it('FatigueModel evaluates fatigue accurately across diverse TimelineBlock types', () => {
-      const items: ScheduleItem[] = [
-        {
-          id: 's1',
-          title: 'Algorithm Design',
-          type: 'study',
-          startTime: '09:00',
-          endTime: '10:30',
-          durationMinutes: 90,
-          status: 'planned',
-          subjectId: 'Algo',
-          priority: 1,
-          priorityWeight: 90,
-          cognitiveLoad: 'heavy',
-          isDeepWork: true,
-          canAdjust: true,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 90,
-        },
-        {
-          id: 'b1',
-          title: 'Coffee Break',
-          type: 'break',
-          startTime: '10:30',
-          endTime: '10:50',
-          durationMinutes: 20,
-          isBreak: true,
-        },
-        {
-          id: 'm1',
-          title: 'Project Sync',
-          type: 'meeting',
-          startTime: '11:00',
-          endTime: '11:30',
-          durationMinutes: 30,
-        },
-      ];
-
-      const result = FatigueModel.analyzeFatigue(items);
-      expect(result.fatigueLevels.length).toBe(3);
-      expect(result.fatigueRiskPenalty).toBeGreaterThanOrEqual(0);
-    });
-
-    it('DistributionAnalyzer correctly categorizes subject distribution from study and exam blocks', () => {
-      const items: ScheduleItem[] = [
-        {
-          id: 's1',
-          title: 'Bio',
-          type: 'study',
-          startTime: '09:00',
-          endTime: '10:00',
-          durationMinutes: 60,
-          status: 'planned',
-          subjectId: 'Biology',
-          priority: 1,
-          priorityWeight: 50,
-          cognitiveLoad: 'medium',
-          isDeepWork: false,
-          canAdjust: true,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 60,
-        },
-        {
-          id: 'e1',
-          title: 'Chemistry Exam',
-          type: 'exam',
-          startTime: '10:15',
-          endTime: '11:15',
-          durationMinutes: 60,
-          subjectId: 'Chemistry',
-        },
-      ];
-
-      const res = DistributionAnalyzer.analyzeDistribution(items);
-      expect(res.score).toBe(100);
-      expect(res.distributionPenalty).toBe(0);
-    });
-
-    it('QualityEvaluator evaluates overall schedule cleanly using native type guards', () => {
-      const items: ScheduleItem[] = [
-        {
-          id: 's1',
-          title: 'History',
-          type: 'study',
-          startTime: '08:00',
-          endTime: '09:00',
-          durationMinutes: 60,
-          status: 'planned',
-          subjectId: 'History',
-          priority: 1,
-          priorityWeight: 50,
-          cognitiveLoad: 'medium',
-          isDeepWork: false,
-          canAdjust: true,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 60,
-        },
-      ];
-
-      const report = QualityEvaluator.evaluate(items, { bedTime: '22:00' });
-      expect(report.overallScore).toBeGreaterThan(0);
-      expect(report.sleepProtection).toBe(100);
     });
   });
 

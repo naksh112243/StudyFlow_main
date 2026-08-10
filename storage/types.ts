@@ -28,18 +28,6 @@ export interface StudyFlowSnapshot {
   updatedAt: string;
 }
 
-export type SyncOperationType = 'PUT_SETTINGS' | 'PUT_TIMETABLE' | 'PUT_TODAY' | 'SYNC_STATE';
-
-export interface SyncOperation {
-  id: string;
-  type: SyncOperationType;
-  payload: unknown;
-  createdAt: string;
-  attempts: number;
-  lastError?: string;
-  nextAttemptAt?: string;
-}
-
 export interface LocalBackup {
   id: string;
   name: string;

@@ -1,5 +1,5 @@
-import { readSnapshot, writeSnapshot, writeAtomicSnapshotAndSync, readBackups, writeBackup, deleteBackup } from '@/storage/indexed-db';
-import { DEFAULT_SETTINGS, StudyFlowSnapshot, TimetableData, LocalBackup, SyncOperation } from '@/storage/types';
+import { readSnapshot, writeSnapshot, writeAtomicSnapshot, readBackups, writeBackup, deleteBackup } from '@/storage/indexed-db';
+import { DEFAULT_SETTINGS, StudyFlowSnapshot, TimetableData, LocalBackup } from '@/storage/types';
 import { normalizeToTimelineBlock, FixedBlock, StudySessionBlock } from '@/lib/engine';
 
 export class LocalStudyFlowRepository {
@@ -85,14 +85,14 @@ export class LocalStudyFlowRepository {
     };
   }
 
-  async saveSnapshot(snapshot: Omit<StudyFlowSnapshot, 'id' | 'updatedAt'>, syncOp?: SyncOperation): Promise<StudyFlowSnapshot> {
+  async saveSnapshot(snapshot: Omit<StudyFlowSnapshot, 'id' | 'updatedAt'>): Promise<StudyFlowSnapshot> {
     const nextSnapshot: StudyFlowSnapshot = {
       ...snapshot,
       id: 'default',
       updatedAt: new Date().toISOString(),
     };
 
-    await writeAtomicSnapshotAndSync(nextSnapshot, syncOp);
+    await writeAtomicSnapshot(nextSnapshot);
     return nextSnapshot;
   }
 

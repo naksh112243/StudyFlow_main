@@ -12,11 +12,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/stat
 import { Card } from "@/components/ui/card";
 import { useEngineStore } from "@/store/engine-store";
 import { Download, Plus } from "lucide-react";
-import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { useTheme } from "@/hooks/use-theme";
 import { TransferSheet } from "@/components/shared/transfer-sheet";
-import { RecoveryDialog } from "@/components/study/recovery-dialog";
-import { RecoverySummary } from "@/components/study/recovery-summary";
 import { ScheduleOverlay } from "@/components/study/schedule-overlay";
 import { useShallow } from "zustand/react/shallow";
 
@@ -62,21 +59,16 @@ export function HomeScreen() {
       switchTimetable: state.switchTimetable,
       deleteTimetable: state.deleteTimetable,
       setSetupTimetableId: state.setSetupTimetableId,
-      recoverDayAction: state.recoverDayAction,
-      takeABreakAction: state.takeABreakAction,
       undoState: state.undoState,
-      lastRecoveryReport: state.lastRecoveryReport,
       triggerUndo: state.triggerUndo,
       clearUndo: state.clearUndo,
     }))
   );
-  const { isInstallable, install } = usePWAInstall();
   const { setTheme } = useTheme();
 
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [adjustSheetOpen, setAdjustSheetOpen] = React.useState(false);
   const [skipDialogOpen, setSkipDialogOpen] = React.useState(false);
-  const [recoveryDialogOpen, setRecoveryDialogOpen] = React.useState(false);
   const [scheduleOverlayOpen, setScheduleOverlayOpen] = React.useState(false);
   const [aboutSheetOpen, setAboutSheetOpen] = React.useState(false);
   const [themeSheetOpen, setThemeSheetOpen] = React.useState(false);
@@ -88,11 +80,7 @@ export function HomeScreen() {
   };
 
   const handleSkipClick = () => {
-    if (appState === "study" && currentItem && "status" in currentItem && currentItem.status === "planned") {
-      setRecoveryDialogOpen(true);
-    } else {
-      setSkipDialogOpen(true);
-    }
+    setSkipDialogOpen(true);
   };
 
   const renderProgress = () => (
@@ -328,22 +316,6 @@ export function HomeScreen() {
             <svg className="h-5 w-5 mr-3 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
             Data & Backups
           </Button>
-          {isInstallable && (
-            <>
-              <div className="h-px bg-border my-2 mx-6" />
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-base h-14 px-6 rounded-xl text-primary font-medium"
-                onClick={async () => {
-                  setMenuOpen(false);
-                  await install();
-                }}
-              >
-                <Download className="h-5 w-5 mr-3 text-muted-foreground" />
-                Install App
-              </Button>
-            </>
-          )}
           <div className="h-px bg-border my-2 mx-6" />
           <Button variant="ghost" className="w-full justify-start text-base h-14 px-6 rounded-xl" onClick={() => { setMenuOpen(false); setAboutSheetOpen(true); }}>About</Button>
         </div>
@@ -401,33 +373,6 @@ export function HomeScreen() {
           setSkipDialogOpen(false);
           void skipCurrentSession();
         }}
-      />
-
-      <RecoveryDialog
-        isOpen={recoveryDialogOpen}
-        onClose={() => setRecoveryDialogOpen(false)}
-        subjectName={(currentItem && "subjectId" in currentItem && currentItem.subjectId) || "Unknown"}
-        onRecoverDay={() => {
-          if (currentItem) {
-            void recoverDayAction(currentItem.id);
-          }
-        }}
-        onTakeBreak={() => {
-          if (currentItem) {
-            void takeABreakAction(currentItem.id);
-          }
-        }}
-      />
-
-      <RecoverySummary
-        report={lastRecoveryReport}
-        onUndo={() => {
-          void triggerUndo();
-        }}
-        onDismiss={() => {
-          clearUndo();
-        }}
-        isVisible={!!undoState}
       />
 
       <TransferSheet

@@ -1,5 +1,4 @@
-import { ScheduleItem, EngineSession, AdjustOptions, GenerateOptions, FreeTimeBlock } from './types';
-import { adjustTodaySchedule } from './adjuster';
+import { ScheduleItem, EngineSession, GenerateOptions, FreeTimeBlock } from './types';
 import { addMinutes, timeToMinutes } from './time';
 
 export function completeSession(
@@ -17,8 +16,6 @@ export function completeSession(
   });
 
   // Calculate free time if they finished earlier than expected
-  // But wait, the session end time is recorded as the expected end time?
-  // Let's assume currentTime is when they clicked complete.
   const completedItem = items.find(i => i.id === sessionId) as EngineSession;
   
   if (completedItem && completedItem.endTime) {
@@ -28,7 +25,6 @@ export function completeSession(
     if (actualEnd < expectedEnd) {
       // Finished early, generate free time
       const freeTimeDuration = expectedEnd - actualEnd;
-      // We can insert a Free Time block right after this session
       const index = newItems.findIndex(i => i.id === sessionId);
       newItems.splice(index + 1, 0, {
         id: crypto.randomUUID(),
@@ -37,14 +33,11 @@ export function completeSession(
         endTime: completedItem.endTime,
         durationMinutes: freeTimeDuration
       } as FreeTimeBlock);
-      
-      // Since we just fill the gap with free time, the rest of the schedule doesn't need to shift.
-      return newItems;
     }
   }
 
-  // If they finished late, we need to adjust the rest of the schedule
-  return adjustTodaySchedule(newItems, { currentTime }, options);
+  // We DO NOT automatically adjust the schedule for the rest of the day.
+  return newItems;
 }
 
 export function skipSession(
@@ -61,7 +54,7 @@ export function skipSession(
     return item;
   });
 
-  // Since we skipped, we shift the remaining schedule up to current time (if they skipped early)
-  // or adjust based on current time.
-  return adjustTodaySchedule(newItems, { currentTime }, options);
+  // We DO NOT automatically adjust the schedule.
+  return newItems;
 }
+

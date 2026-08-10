@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LocalStudyFlowRepository } from '../../../repositories/local-studyflow.repository';
 import * as indexedDbModule from '../../../storage/indexed-db';
-import { StudyFlowSnapshot, SyncOperation, LocalBackup, DEFAULT_SETTINGS } from '../../../storage/types';
+import { StudyFlowSnapshot, LocalBackup, DEFAULT_SETTINGS } from '../../../storage/types';
 import { useEngineStore } from '../../../store/engine-store';
 
 describe('Sprint 2: Storage & Offline Reliability Tests', () => {
@@ -124,47 +124,6 @@ describe('Sprint 2: Storage & Offline Reliability Tests', () => {
     });
   });
 
-  describe('3. Sync Queue Operations & Resilience', () => {
-    it('executes atomic snapshot write with sync operation', async () => {
-      const snapshot: StudyFlowSnapshot = {
-        id: 'default',
-        activeTimetableId: 't1',
-        timetables: [],
-        updatedAt: '2026-07-30T12:00:00.000Z',
-      };
-
-      const syncOp: SyncOperation = {
-        id: 'sync_1',
-        type: 'UPDATE_SCHEDULE',
-        payload: { timetableId: 't1' },
-        createdAt: '2026-07-30T12:00:00.000Z',
-        attempts: 0,
-      };
-
-      const atomicSpy = vi.spyOn(indexedDbModule, 'writeAtomicSnapshotAndSync').mockResolvedValue();
-
-      await repository.saveSnapshot(snapshot, syncOp);
-
-      expect(atomicSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'default', activeTimetableId: 't1' }),
-        syncOp
-      );
-    });
-
-    it('gracefully handles sync operation read failure by returning empty queue', async () => {
-      vi.spyOn(indexedDbModule, 'readSyncQueue').mockRejectedValue(new Error('IDB read error'));
-
-      let result: SyncOperation[] = [];
-      try {
-        result = await indexedDbModule.readSyncQueue();
-      } catch {
-        result = [];
-      }
-
-      expect(result).toEqual([]);
-    });
-  });
-
   describe('4. Store Hydration Guards & Safety', () => {
     it('blocks saveTimetable execution prior to hydration', async () => {
       useEngineStore.setState({ isHydrated: false });
@@ -217,22 +176,15 @@ describe('Sprint 2: Storage & Offline Reliability Tests', () => {
     it('clears undo state when clearUndo action is called', () => {
       useEngineStore.setState({
         undoState: { items: [], timetables: [] },
-        lastRecoveryReport: {
-          originalSkippedCount: 1,
-          recoveredSessionCount: 1,
-          totalFocusMinutesPreserved: 60,
-          compactedBreakMinutes: 10,
-        },
       });
 
       useEngineStore.getState().clearUndo();
 
       expect(useEngineStore.getState().undoState).toBeNull();
-      expect(useEngineStore.getState().lastRecoveryReport).toBeNull();
     });
 
     it('reverts state correctly when triggerUndo is called with active undoState', async () => {
-      vi.spyOn(indexedDbModule, 'writeAtomicSnapshotAndSync').mockResolvedValue();
+      vi.spyOn(indexedDbModule, 'writeAtomicSnapshot').mockResolvedValue();
 
       const previousItems = [
         { id: 's1', subjectId: 'Math', startTime: '00:00', endTime: '23:59', durationMinutes: 1439, status: 'planned' as const }

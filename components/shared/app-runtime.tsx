@@ -59,15 +59,6 @@ export function AppRuntime() {
 
   React.useEffect(() => {
     const isTauri = typeof window !== "undefined" && !!(window as any).__TAURI_INTERNALS__;
-    if (isTauri || !("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") {
-      return;
-    }
-
-    void navigator.serviceWorker.register("/sw.js");
-  }, []);
-
-  React.useEffect(() => {
-    const isTauri = typeof window !== "undefined" && !!(window as any).__TAURI_INTERNALS__;
     if (!isTauri) return;
 
     // Prevent default context menu (right click)

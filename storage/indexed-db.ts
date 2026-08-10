@@ -1,13 +1,12 @@
-import { StudyFlowSnapshot, SyncOperation, LocalBackup } from './types';
+import { StudyFlowSnapshot, LocalBackup } from './types';
 import { logger } from '@/lib/logger';
 
 const DB_NAME = 'studyflow';
 const DB_VERSION = 2;
 const SNAPSHOTS_STORE = 'snapshots';
-const SYNC_QUEUE_STORE = 'syncQueue';
 const BACKUPS_STORE = 'backups';
 
-type StoreName = typeof SNAPSHOTS_STORE | typeof SYNC_QUEUE_STORE | typeof BACKUPS_STORE;
+type StoreName = typeof SNAPSHOTS_STORE | typeof BACKUPS_STORE;
 
 interface TauriSqliteDb {
   execute(query: string, bindValues?: unknown[]): Promise<{ rowsAffected: number }>;
@@ -38,10 +37,6 @@ export function openStudyFlowDb(): Promise<IDBDatabase> {
 
       if (!db.objectStoreNames.contains(SNAPSHOTS_STORE)) {
         db.createObjectStore(SNAPSHOTS_STORE, { keyPath: 'id' });
-      }
-
-      if (!db.objectStoreNames.contains(SYNC_QUEUE_STORE)) {
-        db.createObjectStore(SYNC_QUEUE_STORE, { keyPath: 'id' });
       }
 
       if (!db.objectStoreNames.contains(BACKUPS_STORE)) {
@@ -76,18 +71,6 @@ async function getSqliteDb(): Promise<TauriSqliteDb> {
       `);
 
       await db.execute(`
-        CREATE TABLE IF NOT EXISTS sync_queue (
-          id TEXT PRIMARY KEY,
-          type TEXT NOT NULL,
-          payload TEXT NOT NULL,
-          created_at TEXT NOT NULL,
-          attempts INTEGER NOT NULL,
-          last_error TEXT,
-          next_attempt_at TEXT
-        );
-      `);
-
-      await db.execute(`
         CREATE TABLE IF NOT EXISTS future_metadata (
           key TEXT PRIMARY KEY,
           value TEXT NOT NULL,
@@ -96,10 +79,6 @@ async function getSqliteDb(): Promise<TauriSqliteDb> {
       `);
 
       // Add indexes for performance optimization
-      await db.execute(`
-        CREATE INDEX IF NOT EXISTS idx_sync_queue_created_at ON sync_queue (created_at);
-      `);
-
       await db.execute(`
         CREATE INDEX IF NOT EXISTS idx_future_metadata_updated_at ON future_metadata (updated_at);
       `);
@@ -183,7 +162,7 @@ export function withTransaction<T>(
   ));
 }
 
-export async function writeAtomicSnapshotAndSync(snapshot: StudyFlowSnapshot, syncOp?: SyncOperation): Promise<void> {
+export async function writeAtomicSnapshot(snapshot: StudyFlowSnapshot): Promise<void> {
   if (isTauri()) {
     try {
       const db = await getSqliteDb();
@@ -193,20 +172,6 @@ export async function writeAtomicSnapshotAndSync(snapshot: StudyFlowSnapshot, sy
           'INSERT OR REPLACE INTO snapshots (id, data, updated_at) VALUES (?, ?, ?)',
           ['default', JSON.stringify(snapshot), snapshot.updatedAt || new Date().toISOString()]
         );
-        if (syncOp) {
-          await db.execute(
-            'INSERT OR REPLACE INTO sync_queue (id, type, payload, created_at, attempts, last_error, next_attempt_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [
-              syncOp.id,
-              syncOp.type,
-              JSON.stringify(syncOp.payload),
-              syncOp.createdAt,
-              syncOp.attempts,
-              syncOp.lastError || null,
-              syncOp.nextAttemptAt || null,
-            ]
-          );
-        }
         await db.execute('COMMIT');
       } catch (err) {
         await db.execute('ROLLBACK');
@@ -219,11 +184,8 @@ export async function writeAtomicSnapshotAndSync(snapshot: StudyFlowSnapshot, sy
     }
   }
 
-  await withTransaction([SNAPSHOTS_STORE, SYNC_QUEUE_STORE], 'readwrite', (stores) => {
+  await withTransaction([SNAPSHOTS_STORE], 'readwrite', (stores) => {
     stores[SNAPSHOTS_STORE].put(snapshot);
-    if (syncOp) {
-      stores[SYNC_QUEUE_STORE].put(syncOp);
-    }
   });
 }
 
@@ -263,86 +225,6 @@ export async function writeSnapshot(snapshot: StudyFlowSnapshot): Promise<void> 
 
   await withStore(SNAPSHOTS_STORE, 'readwrite', (store) => {
     store.put(snapshot);
-  });
-}
-
-export async function readSyncQueue(): Promise<SyncOperation[]> {
-  if (isTauri()) {
-    try {
-      const db = await getSqliteDb();
-      interface SqliteSyncRow {
-        id: string;
-        type: SyncOperation['type'];
-        payload: string;
-        created_at: string;
-        attempts: number;
-        last_error?: string | null;
-        next_attempt_at?: string | null;
-      }
-      const rows = await db.select<SqliteSyncRow>('SELECT * FROM sync_queue');
-      const ops = rows.map((row) => ({
-        id: row.id,
-        type: row.type,
-        payload: JSON.parse(row.payload),
-        createdAt: row.created_at,
-        attempts: Number(row.attempts),
-        lastError: row.last_error || undefined,
-        nextAttemptAt: row.next_attempt_at || undefined,
-      }));
-      return ops.sort((a: SyncOperation, b: SyncOperation) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    } catch (err) {
-      logger.error('Failed to read sync queue from SQLite:', err);
-      return [];
-    }
-  }
-
-  const operations = await withStore<SyncOperation[]>(SYNC_QUEUE_STORE, 'readonly', (store) => store.getAll());
-  const list = operations ?? [];
-  return list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-}
-
-export async function writeSyncOperation(operation: SyncOperation): Promise<void> {
-  if (isTauri()) {
-    try {
-      const db = await getSqliteDb();
-      await db.execute(
-        'INSERT OR REPLACE INTO sync_queue (id, type, payload, created_at, attempts, last_error, next_attempt_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          operation.id,
-          operation.type,
-          JSON.stringify(operation.payload),
-          operation.createdAt,
-          operation.attempts,
-          operation.lastError || null,
-          operation.nextAttemptAt || null,
-        ]
-      );
-      return;
-    } catch (err) {
-      logger.error('Failed to write sync operation to SQLite:', err);
-      throw err;
-    }
-  }
-
-  await withStore(SYNC_QUEUE_STORE, 'readwrite', (store) => {
-    store.put(operation);
-  });
-}
-
-export async function deleteSyncOperation(operationId: string): Promise<void> {
-  if (isTauri()) {
-    try {
-      const db = await getSqliteDb();
-      await db.execute('DELETE FROM sync_queue WHERE id = ?', [operationId]);
-      return;
-    } catch (err) {
-      logger.error('Failed to delete sync operation from SQLite:', err);
-      throw err;
-    }
-  }
-
-  await withStore(SYNC_QUEUE_STORE, 'readwrite', (store) => {
-    store.delete(operationId);
   });
 }
 

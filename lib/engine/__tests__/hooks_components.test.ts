@@ -87,25 +87,6 @@ describe('Sprint 2: UI Utilities & Custom Hooks', () => {
       expect(isValidTime('invalid')).toBe(false);
     });
 
-    it('executes RecoveryEngine.recoverDay generating recovery report', async () => {
-      const { RecoveryEngine } = await import('../../../lib/engine/recovery');
-      const items = [
-        { id: 's1', subjectId: 'Math', startTime: '08:00', endTime: '09:00', durationMinutes: 60, status: 'planned' as const },
-        { id: 's2', subjectId: 'Physics', startTime: '09:00', endTime: '10:00', durationMinutes: 60, status: 'planned' as const }
-      ];
-
-      const result = RecoveryEngine.recoverDay(items, 's1', '08:30', {
-        wakeUpTime: '06:00',
-        bedTime: '23:00',
-        breakInterval: 60,
-        breakDuration: 10,
-        deepWorkMinDuration: 60,
-      });
-
-      expect(result.recoveredItems).toBeDefined();
-      expect(result.explanations).toBeDefined();
-    });
-
     it('validates theme strings', async () => {
       const { isValidTheme } = await import('../../../lib/engine/validation');
       expect(isValidTheme('natural')).toBe(true);

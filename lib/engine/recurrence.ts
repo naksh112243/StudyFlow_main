@@ -1,8 +1,6 @@
 import { EngineSession, GenerateOptions, ScheduleItem, FixedBlockItem } from './types';
 import { addMinutes, getDuration, timeToMinutes } from './time';
 import { insertBreaks } from './breaks';
-import { optimizeSessionOrder } from './optimizer';
-import { OptimizationEngine } from './OptimizationEngine';
 import { enforceBedTimeInvariant } from './validation';
 
 export interface RecurrenceRule {
