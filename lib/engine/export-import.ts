@@ -39,14 +39,7 @@ function normalizeSession(s: unknown): Record<string, unknown> {
 
   if (!session.status) {
     session.status = 'planned';
-  }
 
-  if (session.minimumDailyMinutes === undefined || session.minimumDailyMinutes === null) {
-    session.minimumDailyMinutes = 30;
-  }
-
-  if (session.maximumDailyMinutes === undefined || session.maximumDailyMinutes === null) {
-    session.maximumDailyMinutes = 60;
   }
 
   if (session.canAdjust === undefined) {

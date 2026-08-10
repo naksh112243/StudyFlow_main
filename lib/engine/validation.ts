@@ -345,29 +345,6 @@ export function validateOriginalSessions(sessions: unknown, timetableName: strin
       errors.push(`Session "${s.id}" in timetable "${timetableName}" has an unsupported status: "${s.status}".`);
     }
 
-    // Minimum / Maximum validations
-    if (s.minimumDailyMinutes !== undefined && s.minimumDailyMinutes !== null) {
-      const min = s.minimumDailyMinutes;
-      if (typeof min !== 'number' || Number.isNaN(min) || min < 0 || min > 1440 || !Number.isInteger(min)) {
-        errors.push(`Session "${s.id}" in timetable "${timetableName}" has an invalid minimum daily minutes.`);
-      }
-    }
-
-    if (s.maximumDailyMinutes !== undefined && s.maximumDailyMinutes !== null) {
-      const max = s.maximumDailyMinutes;
-      if (typeof max !== 'number' || Number.isNaN(max) || max <= 0 || max > 1440 || !Number.isInteger(max)) {
-        errors.push(`Session "${s.id}" in timetable "${timetableName}" has an invalid maximum daily minutes.`);
-      }
-    }
-
-    if (
-      s.minimumDailyMinutes !== undefined && s.minimumDailyMinutes !== null &&
-      s.maximumDailyMinutes !== undefined && s.maximumDailyMinutes !== null &&
-      s.minimumDailyMinutes > s.maximumDailyMinutes
-    ) {
-      errors.push(`Session "${s.id}" in timetable "${timetableName}" has minimum daily minutes (${s.minimumDailyMinutes}) exceeding maximum daily minutes (${s.maximumDailyMinutes}).`);
-    }
-
     // Recurrence & Exceptions
     if (s.recurrenceRule !== undefined && s.recurrenceRule !== null) {
       errors.push(...validateRecurrence(s.recurrenceRule, sessionName, timetableName));

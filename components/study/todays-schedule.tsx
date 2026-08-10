@@ -201,17 +201,7 @@ const ScheduleRow = React.memo(function ScheduleRow({
               </span>
             )}
 
-            {/* Cognitive Load Badge */}
-            {item.cognitiveLoad && item.cognitiveLoad !== 'medium' && (
-              <span className={cn(
-                "text-[10px] px-2 py-0.5 rounded-md font-semibold uppercase tracking-wider font-sans",
-                item.cognitiveLoad === 'heavy' 
-                  ? "bg-destructive/10 text-destructive border border-destructive/20" 
-                  : "bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20"
-              )}>
-                {item.cognitiveLoad} Load
-              </span>
-            )}
+            
 
             {/* Status indicator text */}
             {isSkipped && (

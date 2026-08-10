@@ -9,10 +9,6 @@ export interface TimetableInputSession {
   startTime: string;
   recurrenceRule?: RecurrenceRule;
   exceptions?: ScheduleException[];
-  minimumDailyMinutes?: number;
-  maximumDailyMinutes?: number;
-  priorityWeight?: number;
-  cognitiveLoad?: 'heavy' | 'medium' | 'light';
 }
 
 interface BuildOriginalTimetableOptions {
@@ -41,13 +37,9 @@ export function buildOriginalTimetable(
       durationMinutes,
       status: 'planned',
       priority: index + 1,
-      priorityWeight: session.priorityWeight ?? 50,
-      cognitiveLoad: session.cognitiveLoad ?? 'medium',
       isDeepWork: durationMinutes >= deepWorkMinDuration,
       recurrenceRule: session.recurrenceRule,
       exceptions: session.exceptions,
-      minimumDailyMinutes: session.minimumDailyMinutes ?? 30,
-      maximumDailyMinutes: session.maximumDailyMinutes ?? 60,
     } satisfies EngineSession;
   });
 }

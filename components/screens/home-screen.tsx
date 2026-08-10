@@ -130,7 +130,7 @@ export function HomeScreen() {
               </h3>
               <p className="text-muted-foreground mb-8">Take a moment to rest. You&apos;ve earned it.</p>
               <Button size="lg" className="w-full sm:w-auto" variant="secondary" onClick={() => void adjustSchedule()}>
-                Skip Break
+                Adjust Schedule
               </Button>
             </Card>
             {nextSession && (
@@ -159,7 +159,7 @@ export function HomeScreen() {
               </h3>
               <p className="text-muted-foreground mb-8">You finished your previous session early. Enjoy your free time!</p>
               <Button size="lg" className="w-full sm:w-auto" variant="outline" onClick={() => void adjustSchedule()}>
-                Start Next Session Early
+                Adjust Schedule
               </Button>
             </Card>
             {nextSession && (
@@ -331,7 +331,7 @@ export function HomeScreen() {
             <Button className="w-full" size="lg" onClick={() => {
               void adjustSchedule();
               setAdjustSheetOpen(false);
-            }}>Recalculate Schedule</Button>
+            }}>Adjust Schedule</Button>
             <Button variant="ghost" className="w-full" size="lg" onClick={() => setAdjustSheetOpen(false)}>Cancel</Button>
           </div>
         </div>

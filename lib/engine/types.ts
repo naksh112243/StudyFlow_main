@@ -31,16 +31,12 @@ export interface StudySessionBlock extends BaseTimelineBlock {
   status: SessionStatus;
   canAdjust?: boolean; // default true. If false, session is locked and immovable
   priority?: number; // 1 (highest) to 3 (lowest) - defaulting to 2 if not present
-  priorityWeight?: number; // 100 (highest) to 25 (low) - defaulting to 50 if not present
-  cognitiveLoad?: CognitiveLoadLevel; // 'heavy', 'medium', 'light'
   isDeepWork?: boolean;
   isPinned?: boolean;
   timetableId?: string | null;
   todayScheduleId?: string | null;
   recurrenceRule?: RecurrenceRule;
   exceptions?: ScheduleException[];
-  minimumDailyMinutes?: number;
-  maximumDailyMinutes?: number;
   // Optional backward-compat flags
   isBreak?: false;
   isFixedBlock?: false;
@@ -234,16 +230,12 @@ export function normalizeToTimelineBlock(item: unknown): TimelineBlock {
     status: (obj.status as SessionStatus) || 'planned',
     canAdjust: obj.canAdjust !== false,
     priority: typeof obj.priority === 'number' ? obj.priority : undefined,
-    priorityWeight: typeof obj.priorityWeight === 'number' ? obj.priorityWeight : undefined,
-    cognitiveLoad: obj.cognitiveLoad as CognitiveLoadLevel | undefined,
     isDeepWork: Boolean(obj.isDeepWork),
     isPinned: Boolean(obj.isPinned),
     timetableId: (obj.timetableId as string) || null,
     todayScheduleId: (obj.todayScheduleId as string) || null,
     recurrenceRule: obj.recurrenceRule as RecurrenceRule | undefined,
     exceptions: obj.exceptions as ScheduleException[] | undefined,
-    minimumDailyMinutes: typeof obj.minimumDailyMinutes === 'number' ? obj.minimumDailyMinutes : undefined,
-    maximumDailyMinutes: typeof obj.maximumDailyMinutes === 'number' ? obj.maximumDailyMinutes : undefined,
     repeatDays: Array.isArray(obj.repeatDays) ? (obj.repeatDays as number[]) : undefined,
     color: obj.color as string | undefined,
     icon: obj.icon as string | undefined,

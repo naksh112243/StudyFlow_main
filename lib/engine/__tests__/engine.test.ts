@@ -462,26 +462,6 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
       expect(res.errors.some(e => e.includes('overlaps with previous'))).toBe(true);
     });
 
-    it('rejects timetables with invalid min/max session daily allocation rules', () => {
-      const invalidTimetable = {
-        ...validTimetable,
-        originalSessions: [
-          {
-            id: 'os-1',
-            subjectId: 'chemistry',
-            startTime: '09:00',
-            endTime: '10:00',
-            durationMinutes: 60,
-            status: 'planned',
-            minimumDailyMinutes: 100,
-            maximumDailyMinutes: 50 // Minimum greater than maximum
-          }
-        ]
-      };
-      const res = validateTimetable(invalidTimetable);
-      expect(res.valid).toBe(false);
-      expect(res.errors.some(e => e.includes('exceeding maximum daily minutes'))).toBe(true);
-    });
   });
 
   describe('Durable Importer, Exporter & Schema Migrations', () => {
@@ -576,7 +556,6 @@ describe('StudyFlow Scheduling Engine & Time Utilities', () => {
         // Checked auto recovery of status, min/max allocations and computed endTime
         expect(importedSession.status).toBe('planned');
         expect(importedSession.endTime).toBe('08:45');
-        expect(importedSession.minimumDailyMinutes).toBe(30);
       }
     });
 

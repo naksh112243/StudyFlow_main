@@ -21,10 +21,6 @@ interface SetupSubject {
   startDate: string;
   until?: string;
   showAdvanced?: boolean;
-  minimumDailyMinutes: number;
-  maximumDailyMinutes: number;
-  priorityWeight?: number;
-  cognitiveLoad?: 'heavy' | 'medium' | 'light';
 }
 
 interface SubjectErrors {
@@ -96,10 +92,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
           startDate: rule?.startDate || todayStr,
           until: rule?.until,
           showAdvanced: false,
-          minimumDailyMinutes: s.minimumDailyMinutes ?? 30,
-          maximumDailyMinutes: s.maximumDailyMinutes ?? 60,
-          priorityWeight: s.priorityWeight ?? 50,
-          cognitiveLoad: s.cognitiveLoad ?? 'medium',
         };
       });
     } else {
@@ -114,10 +106,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
           interval: 1,
           startDate: todayStr,
           showAdvanced: false,
-          minimumDailyMinutes: 30,
-          maximumDailyMinutes: 60,
-          priorityWeight: 50,
-          cognitiveLoad: 'medium',
         },
       ];
     }
@@ -256,10 +244,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
         id: sub.id,
         name: sub.name,
         time: sub.time,
-        minimumDailyMinutes: sub.minimumDailyMinutes,
-        maximumDailyMinutes: sub.maximumDailyMinutes,
-        priorityWeight: sub.priorityWeight ?? 50,
-        cognitiveLoad: sub.cognitiveLoad ?? 'medium',
         recurrenceRule: {
           id: crypto.randomUUID(),
           frequency,
