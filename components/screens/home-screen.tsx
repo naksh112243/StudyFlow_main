@@ -35,13 +35,7 @@ export function HomeScreen() {
     switchTimetable,
     deleteTimetable,
     setSetupTimetableId,
-    recoverDayAction,
-    takeABreakAction,
-    undoState,
-    lastRecoveryReport,
-    triggerUndo,
-    clearUndo,
-  } = useEngineStore(
+} = useEngineStore(
     useShallow((state) => ({
       appState: state.appState,
       setAppState: state.setAppState,
@@ -59,9 +53,6 @@ export function HomeScreen() {
       switchTimetable: state.switchTimetable,
       deleteTimetable: state.deleteTimetable,
       setSetupTimetableId: state.setSetupTimetableId,
-      undoState: state.undoState,
-      triggerUndo: state.triggerUndo,
-      clearUndo: state.clearUndo,
     }))
   );
   const { setTheme } = useTheme();

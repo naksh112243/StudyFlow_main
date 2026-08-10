@@ -26,8 +26,6 @@ interface SetupSubject {
 interface SubjectErrors {
   name?: string;
   time?: string;
-  minimumDailyMinutes?: string;
-  maximumDailyMinutes?: string;
 }
 
 interface FormErrors {
@@ -154,34 +152,8 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
         subErrors.time = "Valid start time is required.";
       }
 
-      const minVal = subject.minimumDailyMinutes;
-      const maxVal = subject.maximumDailyMinutes;
 
-      if (Number.isNaN(minVal) || minVal === undefined || minVal === null) {
-        subErrors.minimumDailyMinutes = "Minimum minutes is required and must be a number.";
-      } else if (!Number.isInteger(minVal)) {
-        subErrors.minimumDailyMinutes = "Minimum minutes must be a whole number.";
-      } else if (minVal < 0) {
-        subErrors.minimumDailyMinutes = "Minimum minutes cannot be negative.";
-      } else if (minVal > 1440) {
-        subErrors.minimumDailyMinutes = "Minimum minutes cannot exceed 1440.";
-      }
 
-      if (Number.isNaN(maxVal) || maxVal === undefined || maxVal === null) {
-        subErrors.maximumDailyMinutes = "Maximum minutes is required and must be a number.";
-      } else if (!Number.isInteger(maxVal)) {
-        subErrors.maximumDailyMinutes = "Maximum minutes must be a whole number.";
-      } else if (maxVal <= 0) {
-        subErrors.maximumDailyMinutes = "Maximum minutes must be greater than 0.";
-      } else if (maxVal > 1440) {
-        subErrors.maximumDailyMinutes = "Maximum minutes cannot exceed 1440.";
-      }
-
-      if (!subErrors.minimumDailyMinutes && !subErrors.maximumDailyMinutes) {
-        if (minVal > maxVal) {
-          subErrors.minimumDailyMinutes = `Minimum (${minVal}) cannot exceed maximum (${maxVal}).`;
-        }
-      }
 
       if (Object.keys(subErrors).length > 0) {
         errors.subjects[subject.id] = subErrors;
@@ -213,9 +185,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
         interval: 1,
         startDate: todayStr,
         showAdvanced: false,
-        minimumDailyMinutes: 30,
-        maximumDailyMinutes: 60,
-        priorityWeight: 50,
         cognitiveLoad: 'medium',
       },
     ]);
@@ -395,53 +364,6 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border/60">
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor={`min-minutes-${subject.id}`} className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                        Min Minutes / Day
-                      </label>
-                      <input
-                        id={`min-minutes-${subject.id}`}
-                        type="number"
-                        min="0"
-                        value={Number.isNaN(subject.minimumDailyMinutes) ? "" : subject.minimumDailyMinutes}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          const val = raw === "" ? NaN : (raw.includes(".") ? parseFloat(raw) : parseInt(raw, 10));
-                          updateSubject(i, "minimumDailyMinutes", val);
-                        }}
-                        className={`bg-background border rounded-lg h-9 px-3 text-sm outline-none transition-all focus:ring-2 ${
-                          errors.minimumDailyMinutes ? "border-destructive ring-destructive/20 focus:ring-destructive focus:border-destructive" : "ring-primary/20 focus:ring-primary"
-                        }`}
-                      />
-                      {errors.minimumDailyMinutes && (
-                        <p className="text-[10px] text-destructive font-medium mt-1 leading-snug" role="alert">{errors.minimumDailyMinutes}</p>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor={`max-minutes-${subject.id}`} className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                        Max Minutes / Day
-                      </label>
-                      <input
-                        id={`max-minutes-${subject.id}`}
-                        type="number"
-                        min="0"
-                        value={Number.isNaN(subject.maximumDailyMinutes) ? "" : subject.maximumDailyMinutes}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          const val = raw === "" ? NaN : (raw.includes(".") ? parseFloat(raw) : parseInt(raw, 10));
-                          updateSubject(i, "maximumDailyMinutes", val);
-                        }}
-                        className={`bg-background border rounded-lg h-9 px-3 text-sm outline-none transition-all focus:ring-2 ${
-                          errors.maximumDailyMinutes ? "border-destructive ring-destructive/20 focus:ring-destructive focus:border-destructive" : "ring-primary/20 focus:ring-primary"
-                        }`}
-                      />
-                      {errors.maximumDailyMinutes && (
-                        <p className="text-[10px] text-destructive font-medium mt-1 leading-snug" role="alert">{errors.maximumDailyMinutes}</p>
-                      )}
-                    </div>
-                  </div>
-
                   <div className="pt-2 border-t border-border/60 space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 cursor-pointer">
@@ -585,21 +507,7 @@ export function SetupScreen({ timetableId, onCancel }: SetupScreenProps) {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/40">
-                        <div className="flex flex-col gap-1">
-                          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                            Priority
-                          </label>
-                          <select
-                            value={subject.priorityWeight ?? 50}
-                            onChange={(e) => updateSubject(i, "priorityWeight", parseInt(e.target.value, 10))}
-                            className="bg-background border rounded-lg h-9 px-2 text-xs outline-none cursor-pointer"
-                          >
-                            <option value="100">⭐ Highest</option>
-                            <option value="75">⭐⭐ High</option>
-                            <option value="50">⭐⭐⭐ Medium</option>
-                            <option value="25">⭐⭐⭐⭐ Low</option>
-                          </select>
-                        </div>
+                        
 
                         <div className="flex flex-col gap-1">
                           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">

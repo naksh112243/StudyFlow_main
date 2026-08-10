@@ -27,10 +27,6 @@ interface TimetableSubjectInput {
   name: string;
   time: string;
   recurrenceRule?: RecurrenceRule;
-  minimumDailyMinutes?: number;
-  maximumDailyMinutes?: number;
-  priorityWeight?: number;
-  cognitiveLoad?: 'heavy' | 'medium' | 'light';
 }
 
 interface TimetableOptionsInput {

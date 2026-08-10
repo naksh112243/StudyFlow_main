@@ -190,16 +190,7 @@ const ScheduleRow = React.memo(function ScheduleRow({
         {!item.isBreak && !item.isFreeTime && !item.isSleep && (
           <div className="flex flex-wrap items-center gap-2 mt-1.5">
             {/* Priority Badge */}
-            {item.priorityWeight !== undefined && item.priorityWeight !== 50 && (
-              <span className={cn(
-                "text-[10px] px-2 py-0.5 rounded-md font-medium tracking-wide",
-                isCurrent 
-                  ? "bg-primary/10 text-primary border border-primary/20" 
-                  : "bg-secondary text-secondary-foreground border border-border/20"
-              )}>
-                {item.priorityWeight === 100 ? "⭐ Highest Priority" : item.priorityWeight === 75 ? "⭐ High Priority" : item.priorityWeight === 25 ? "Low Priority" : ""}
-              </span>
-            )}
+
 
             
 
